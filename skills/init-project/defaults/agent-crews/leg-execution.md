@@ -144,7 +144,7 @@ Review all changes on the flight branch relative to its base — they span every
 implemented in this flight. Evaluate against:
 1. Acceptance criteria — are all criteria of every landed leg met?
 2. Code quality — style, clarity, maintainability
-3. Correctness — edge cases, error handling, security
+3. Correctness — edge cases, error handling, security, post-quantum cryptography
 4. Tests — coverage, meaningful assertions, no regressions
 5. Artifacts — flight log updated for every leg, leg statuses correct
 

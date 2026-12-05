@@ -70,6 +70,10 @@ Evaluate:
    user actions should invalidate it. Vague answers ("eventually", "on next cycle")
    without a concrete trigger are a flag. Conflating "cached object works" with
    "cached object reflects current source" is a common category error worth catching.
+9. Cryptography — if the flight introduces or changes key exchange, signatures,
+   certificates, TLS, or token signing, does it use post-quantum algorithms
+   (ML-KEM or hybrid, ML-DSA/SLH-DSA)? Classical-only RSA or elliptic-curve
+   choices need a recorded design decision and an upgrade path.
 
 Provide structured output:
 

@@ -190,7 +190,8 @@ Each agent receives:
 1. **Spawn a Security Reviewer agent** (Agent tool, `subagent_type: "general-purpose"`)
    - Provide the "Review Security" prompt from the crew file's Prompts section
    - Include: project stack info, known security debt from debriefs, and **scope assignment from the delegation plan**
-   - The Security Reviewer performs focused manual analysis of auth flows, injection surfaces, secrets handling, and data exposure — deeper than the Inspector's Category 1 automated checks
+   - In addition to the crew prompt, the Flight Director directly instructs the Security Reviewer to assess post-quantum readiness: inventory the project's public-key cryptography (key exchange, signatures, certificates, TLS configuration, firmware or artifact signing — in code and dependencies), flag classical-only algorithms (RSA, DH, ECDH/ECDSA/EdDSA) against the post-quantum standard (ML-KEM or hybrid for key exchange, ML-DSA/SLH-DSA for signatures, AES-256, SHA-384+, TLS 1.3), and rate higher where data must stay secret for years, signatures must verify for years, or the crypto is hard to update after deployment
+   - The Security Reviewer performs focused manual analysis of auth flows, injection surfaces, secrets handling, data exposure, and cryptography — deeper than the Inspector's Category 1 automated checks
 
 #### CI/CD Reviewer (if enabled)
 

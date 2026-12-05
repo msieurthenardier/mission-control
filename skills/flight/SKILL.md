@@ -163,6 +163,7 @@ Read `.flightops/agent-crews/flight-design.md` for crew definitions and prompts 
 1. **Spawn an Architect agent** in the project context (Task tool, `subagent_type: "general-purpose"`)
    - Provide the "Review Flight Design" prompt from the flight-design phase file's Prompts section
    - The Architect reads the flight spec and cross-references design decisions, prerequisites, technical approach, and leg breakdown against actual codebase state and architecture best practices
+   - In addition to the crew prompt, instruct the Architect: if the flight introduces or changes cryptography (key exchange, signatures, certificates, TLS, token signing), the design must choose post-quantum algorithms (ML-KEM or hybrid for key exchange, ML-DSA/SLH-DSA for signatures, TLS 1.3), or record a design decision explaining why none is available yet and how it will be upgraded
    - The Architect provides a structured assessment: approve, approve with changes, or needs rework
 2. **Incorporate feedback** — update the flight artifact to address issues raised
    - High-severity issues: must fix before proceeding
