@@ -122,6 +122,7 @@ After all autonomous legs are implemented (all uncommitted):
    - Working directory: the project root (inherit the current working directory)
    - Provide the "Review" prompt from the leg-execution phase file's Prompts section
    - The Reviewer evaluates ALL uncommitted changes against acceptance criteria and code quality
+   - In addition to the crew prompt, instruct the Reviewer that new classical-only public-key cryptography (RSA, DH, ECDH/ECDSA/EdDSA) is a Major finding unless the flight records a design decision for it, per the post-quantum standard in `FLIGHT_OPERATIONS.md`
    - The Reviewer signals `[HANDOFF:confirmed]` or lists issues with severity
 2. **If issues found**, spawn a new Developer agent to fix them
    - Provide the "Fix Review Issues" prompt from the leg-execution phase file with the Reviewer's feedback

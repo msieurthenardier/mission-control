@@ -20,8 +20,8 @@ for severity assessment and roundtable moderation.
 - **Context**: project root (current working directory)
 - **Model**: Sonnet
 - **Role**: Performs focused manual security review of authentication flows,
-  injection surfaces, secrets handling, CORS/CSP configuration, and data
-  exposure risks. Goes deeper than the Inspector's Category 1 automated checks
+  injection surfaces, secrets handling, CORS/CSP configuration, data
+  exposure risks, and post-quantum cryptography readiness. Goes deeper than the Inspector's Category 1 automated checks
   with targeted code path analysis.
 - **Actions**: review-security
 
@@ -155,6 +155,8 @@ For each applicable category, perform the checks listed below and report finding
 - Verify CORS/CSP configuration
 - Scan for hardcoded secrets (API keys, tokens, passwords)
 - Review third-party data flow for exposure risks
+- Flag quantum-vulnerable cryptography (RSA, DH, ECDH/ECDSA/EdDSA, TLS below 1.3)
+  in code, config, and certificates
 
 **Category 2 — Test Systems**:
 - Run the test suite and report results
@@ -299,6 +301,16 @@ command output.
    - Cross-reference critical dependencies against known CVE databases
    - Check for dependencies with known supply-chain risks
    - Verify integrity checks (lockfile hashes, checksums)
+
+6. **Post-Quantum Readiness**
+   - Inventory public-key cryptography: key exchange, signatures, certificates,
+     TLS configuration, firmware or artifact signing — in code and dependencies
+   - Flag classical-only algorithms (RSA, DH, ECDH/ECDSA/EdDSA) against the
+     post-quantum standard: ML-KEM (or hybrid) for key exchange, ML-DSA/SLH-DSA
+     for signatures, AES-256, SHA-384+, TLS 1.3
+   - Rate higher where data must stay secret for years, signatures must verify
+     for years, or the crypto is hard to update after deployment
+   - Note whether the stack offers a post-quantum option, so the fix is actionable
 
 **Output format**: Return findings as a structured list:
 

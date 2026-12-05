@@ -265,6 +265,23 @@ A table defined in SCHEMA but never created via migration is a gap — treat sch
 
 ---
 
+## Cryptography — Post-Quantum by Default
+
+Post-quantum cryptography is the standard. Classical public-key algorithms — RSA, Diffie-Hellman, and elliptic-curve schemes (ECDH, ECDSA, EdDSA, X25519) — are quantum-vulnerable and being retired, and data encrypted with them today can be harvested now and decrypted later.
+
+| Use | Standard |
+|-----|----------|
+| Key exchange | ML-KEM (FIPS 203), alone or hybridized with a classical exchange (e.g. TLS `X25519MLKEM768`) |
+| Signatures | ML-DSA (FIPS 204) or SLH-DSA (FIPS 205); LMS/XMSS for firmware and code signing |
+| Symmetric / hashing | AES-256; SHA-384 or stronger |
+| Transport | TLS 1.3 |
+
+1. **New code** — introducing classical-only public-key cryptography is a Major review finding, unless the flight records a design decision explaining why no post-quantum option is available yet and how it will be upgraded
+2. **Existing code** — classical cryptography is debt: inventory where it is used and what it protects, and plan its migration. Prioritize secrets that must stay confidential for years, signatures that must verify for years (firmware, roots of trust), and anything hard to update after deployment
+3. **Dependencies count** — libraries, services, and certificates the project relies on are part of the inventory, not just code it owns
+
+---
+
 ## Behavior Tests
 
 When verification needs **real-environment observation** that unit/integration tests can't provide — testing the running app's UI through a browser, hitting a real API, watching multi-component interactions across UI + DB + queue — author a **behavior test** spec inline during flight or leg planning.
