@@ -163,7 +163,7 @@ For each applicable category, perform the checks listed below and report finding
 - Check coverage delta (if tooling available)
 - Find new code paths without test coverage
 - Detect flaky tests (tests that pass/fail inconsistently)
-- Check test performance (slow tests)
+- Check test performance (slow or redundant tests)
 - Find hardcoded test data that should be fixtures
 
 **Category 3 — Dependency Health**:

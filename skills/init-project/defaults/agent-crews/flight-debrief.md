@@ -82,6 +82,7 @@ Provide structured input for the debrief:
 - Is test coverage adequate?
 - Are there untested edge cases?
 - Do tests meaningfully validate behavior?
+- Did this flight make any tests redundant?
 
 **Recommendations**:
 - What should future flights in this area account for?
