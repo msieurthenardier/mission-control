@@ -145,7 +145,7 @@ implemented in this flight. Evaluate against:
 1. Acceptance criteria — are all criteria of every landed leg met?
 2. Code quality — style, clarity, maintainability
 3. Correctness — edge cases, error handling, security, post-quantum cryptography
-4. Tests — coverage, meaningful assertions, no regressions
+4. Tests — coverage without redundancy, meaningful assertions, no regressions
 5. Artifacts — flight log updated for every leg, leg statuses correct
 
 Signal [HANDOFF:confirmed] if all changes are satisfactory.
