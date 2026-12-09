@@ -90,7 +90,7 @@ Explore the project's codebase to inform the technical approach:
 
 2. **Find files likely to be affected**
    - Source files to modify
-   - Test files to create/update
+   - Existing tests covering the area
    - Configuration changes needed
 
 3. **Understand existing patterns**
@@ -140,7 +140,7 @@ Ask technical questions to resolve the approach:
 5. **Validation approach**
    - "How will this flight be validated?"
    - "Is test automation needed, or is manual verification sufficient?"
-   - "What tests should be created or updated?"
+   - "Which behaviors need lasting regression tests, and at what layer?"
 
 ### Phase 5: Spec Creation
 

@@ -54,13 +54,13 @@ Repeat for each leg in the flight.
 
 1. **Design the leg** — the Flight Director does this directly (artifact only, never code):
    - **Gather ground truth.** Re-read the flight log for actual outcomes, deviations, anomalies, environment details, and decisions from prior legs. Identify this leg's scope, its dependencies on prior legs, and environment constraints (container vs host, user context, required env vars).
-   - **Read the code the leg will touch.** Note existing patterns and conventions, the state that exists before the leg and must exist after, and edge cases the implementing agent must handle.
+   - **Read the code the leg will touch.** Note existing patterns and conventions, the state that exists before the leg and must exist after, and edge cases the implementing agent must handle — handling one does not by itself call for a test.
    - **Run the risk checks** (each of these has bitten a past flight):
      - *Schema changes*: migration creation AND execution belong in the same leg — a schema defined but never migrated is a gap.
      - *Reachability*: for every state, lifecycle value, or condition an acceptance criterion depends on, verify no lower layer forecloses it — FK `ON DELETE` behaviors, constraints, caches, fallback handlers that silently mask the state, platform or configuration limits (a window minimum, a size cap, a feature flag, a permission tier) that make the condition impossible to reach. Tests that pin behavior the new design breaks must be inverted or renamed in this leg (rename over delete-and-readd, so git blame documents the intent shift).
      - *Cache freshness*: for every cache the leg reads or populates, declare its source of truth, exactly one rebuild trigger, and the maximum staleness acceptable to the user — then confirm every user action that mutates the source invalidates the cache. A cache that "works fine" is not the same as one that reflects current config.
      - *Interface changes*: grep for consumers of any changed symbol; if tests or out-of-scope source call it, decide explicitly whether updating them is part of this leg.
-   - **Write the leg artifact** and persist it per `.flightops/ARTIFACTS.md`, including any create-time handling the project defines. It needs: an objective stating exactly what the leg accomplishes; acceptance criteria that are binary, observable, and complete (a criterion only verifiable against the running system references a behavior-test slug instead — see Behavior Tests below); and verification steps saying exactly how to confirm each criterion.
+   - **Write the leg artifact** and persist it per `.flightops/ARTIFACTS.md`, including any create-time handling the project defines. It needs: an objective stating exactly what the leg accomplishes; acceptance criteria that are binary, observable, and complete (a criterion only verifiable against the running system references a behavior-test slug instead — see Behavior Tests below); and verification steps saying exactly how to confirm each criterion — by an existing test, a one-off check, or a new test kept for regression at the lowest layer that can observe it.
    - **Cite code durably and verify citations.** Prefer `file:symbol` or `file:line — "snippet"` over bare line numbers. Before marking the leg `ready`, check every citation against current code: repair drifted line numbers, flag vanished content for human review (the gap may be fixed — or the leg obsolete), and append a short Citation Audit note to the artifact.
    - **Size for decisions and risk, not effort.** A leg is a coherent feature slice carrying its own tests and doc updates. Split only where a mid-leg human decision or a hard-to-reverse step needs its own checkpoint — never by task type (standalone tests-only or docs-only legs are a smell).
    - **Legs are immutable once `in-flight`.** If requirements change mid-implementation, mark the leg `aborted` (changes rolled back) and create a new one.
@@ -106,6 +106,7 @@ Repeat for each leg in the flight.
    - When done, the Developer updates leg status to `landed`, updates the flight log, and signals `[LAND:leg]` — it does not commit
    - In your spawn prompt, state that these completion steps override any completion checklist carried in the leg file itself — legs planned under an older protocol may tell it to commit, mark the leg `completed`, or signal `[COMPLETE:leg]`
    - In your spawn prompt, instruct the Developer that whenever it changes the leg's status, it must also perform any transition-time handling the project's `.flightops/ARTIFACTS.md` defines for that transition (default: none). State this directly in the prompt — don't assume the crew file carries it.
+   - In your spawn prompt, instruct the Developer to check whether an existing test already covers a behavior before adding one, and to extend it rather than write a near-duplicate.
 
 ### 2c: Leg Transition
 
@@ -123,6 +124,7 @@ After all autonomous legs are implemented (all uncommitted):
    - Provide the "Review" prompt from the leg-execution phase file's Prompts section
    - The Reviewer evaluates ALL uncommitted changes against acceptance criteria and code quality
    - In addition to the crew prompt, instruct the Reviewer that new classical-only public-key cryptography (RSA, DH, ECDH/ECDSA/EdDSA) is a blocking issue unless the flight records a design decision for it — post-quantum (ML-KEM or hybrid for key exchange, ML-DSA/SLH-DSA for signatures) is the standard
+   - In addition to the crew prompt, instruct the Reviewer to flag redundant tests — near-duplicates, or tests at a higher layer than the behavior needs — as non-blocking
    - The Reviewer signals `[HANDOFF:confirmed]` or lists issues with severity
 2. **If issues found**, spawn a new Developer agent to fix them
    - Provide the "Fix Review Issues" prompt from the leg-execution phase file with the Reviewer's feedback
