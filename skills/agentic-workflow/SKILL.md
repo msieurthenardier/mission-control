@@ -53,36 +53,26 @@ Repeat for each leg in the flight.
 ### 2a: Leg Design
 
 1. **Design the leg** — the Flight Director does this directly (artifact only, never code):
-   - **Gather ground truth.** Re-read the flight log for actual outcomes, deviations, anomalies, environment details, and decisions from prior legs. Identify this leg's scope, its dependencies on prior legs, and environment constraints (container vs host, user context, required env vars).
-   - **Read the code the leg will touch.** Note existing patterns and conventions, the state that exists before the leg and must exist after, and edge cases the implementing agent must handle.
+   - **Work from actual outcomes.** Use the Developers' reports and what you have already read; go back to the flight log only for something you are missing. Note environment constraints (container vs host, user context, required env vars).
+   - **Read the code the leg will touch**, as far as the scope and the risk checks below need. The Developer reads it again to implement.
    - **Run the risk checks** (each of these has bitten a past flight):
      - *Schema changes*: migration creation AND execution belong in the same leg — a schema defined but never migrated is a gap.
      - *Reachability*: for every state, lifecycle value, or condition an acceptance criterion depends on, verify no lower layer forecloses it — FK `ON DELETE` behaviors, constraints, caches, fallback handlers that silently mask the state, platform or configuration limits (a window minimum, a size cap, a feature flag, a permission tier) that make the condition impossible to reach. Tests that pin behavior the new design breaks must be inverted or renamed in this leg (rename over delete-and-readd, so git blame documents the intent shift).
      - *Cache freshness*: for every cache the leg reads or populates, declare its source of truth, exactly one rebuild trigger, and the maximum staleness acceptable to the user — then confirm every user action that mutates the source invalidates the cache. A cache that "works fine" is not the same as one that reflects current config.
      - *Interface changes*: grep for consumers of any changed symbol; if tests or out-of-scope source call it, decide explicitly whether updating them is part of this leg.
    - **Write the leg artifact** and persist it per `.flightops/ARTIFACTS.md`, including any create-time handling the project defines. It needs: an objective stating exactly what the leg accomplishes; acceptance criteria that are binary, observable, and complete (a criterion only verifiable against the running system references a behavior-test slug instead — see Behavior Tests below); and verification steps saying exactly how to confirm each criterion.
-   - **Cite code durably and verify citations.** Prefer `file:symbol` or `file:line — "snippet"` over bare line numbers. Before marking the leg `ready`, check every citation against current code: repair drifted line numbers, flag vanished content for human review (the gap may be fixed — or the leg obsolete), and append a short Citation Audit note to the artifact.
+   - **Keep it short.** The Developer reads the code itself, so spend implementation guidance only on constraints, ordering, or edge cases it could not see there, and leave out restated flight context.
+   - **Cite code durably.** Prefer `file:symbol` or `file:line — "snippet"` over bare line numbers. Recheck citations only if the code changed after you wrote them (a leg drafted ahead or resumed later); if cited content has vanished, flag it for the human — the gap may be fixed, or the leg obsolete.
    - **Size for decisions and risk, not effort.** A leg is a coherent feature slice carrying its own tests and doc updates. Split only where a mid-leg human decision or a hard-to-reverse step needs its own checkpoint — never by task type (standalone tests-only or docs-only legs are a smell).
    - **Legs are immutable once `in-flight`.** If requirements change mid-implementation, mark the leg `aborted` (changes rolled back) and create a new one.
 2. **Risk-tier the leg — out loud.** Record the call and its rationale in the flight log's Flight Director Notes.
-   - **High-risk** — any of: schema or migration changes; shared-interface changes with existing consumers; state-machine or lifecycle changes; cache/freshness behavior; security-sensitive surface; or the leg reverses/contradicts something in the flight spec or a prior leg's outcome → run the design review (steps 3-4)
-   - **Low-risk** — additive, single-surface work within established codebase patterns → skip steps 3-4 and proceed; the flight-end Reviewer (Phase 2d) still covers the resulting code
+   - **High-risk** — any of: schema or migration changes; shared-interface changes with existing consumers; state-machine or lifecycle changes; cache/freshness behavior; security-sensitive surface; or the leg reverses/contradicts something in the flight spec or a prior leg's outcome → run the design review (step 3)
+   - **Low-risk** — additive, single-surface work within established codebase patterns → skip step 3; the flight-end Reviewer (Phase 2d) still covers the resulting code
    - When in doubt, tier high — the review is cheap relative to a wrong leg
-3. **Spawn a Developer agent for design review** (high-risk legs only) (Task tool, `subagent_type: "general-purpose"`)
-   - Working directory: the project root (inherit the current working directory)
-   - Provide the "Review Leg Design" prompt from the leg-execution phase file's Prompts section
-   - The Developer reads the leg artifact and cross-references against actual codebase state
-   - The Developer provides a structured assessment: approve, approve with changes, or needs rework
-   - **Incorporate feedback** — update the leg artifact to address any issues raised
-     - High-severity issues: must fix before proceeding
-     - Medium-severity issues: fix unless there's a clear reason not to
-     - Low-severity issues and suggestions: apply at discretion
-4. **Re-review if substantive changes were made** — spawn another Developer for a second pass
-   - Skip if only minor/cosmetic fixes were applied
-   - If the second review raises new high-severity issues, fix and re-review once more
-   - **Max 2 design review cycles** — if issues persist after 2 rounds, escalate to human
-5. **Update leg status** to `ready`
-6. **Signal `[HANDOFF:review-needed]`** when the leg design is finalized
+3. **Have the implementing Developer review the design first** (high-risk legs only). This is one agent, not two: send it the "Review Leg Design" prompt and tell it to return its findings (all severities, or none) before it sets the leg `in-flight` or edits anything.
+   - Fix high-severity issues, fix medium ones unless there is a clear reason not to, and apply the rest at discretion. Then continue the same Developer to implement (2b)
+   - If you changed the design substantively, have it check the changes first. **Max 2 rounds** — if high-severity issues remain, escalate to the human
+4. **Update leg status** to `ready`
 
 ### 2b: Leg Implementation
 
@@ -91,76 +81,65 @@ Repeat for each leg in the flight.
 **Interactive/HAT legs**: If the leg is a HAT (human acceptance test), alignment, or other interactive leg (identified by slug like `hat-*`, `alignment-*`, or explicit marking in the flight spec), do NOT spawn agents to execute it autonomously. The human performs verification — the Flight Director guides them through it:
 1. **Design the leg** normally (2a), but keep it lightweight — the acceptance criteria are verification steps, not implementation tasks
 2. **Skip the autonomous implementation cycle** (no Developer/Reviewer agents)
-3. **Guide the human through verification steps one at a time** — present a single step, wait for the human to perform it and report results, then proceed to the next step
+3. **Guide the human through verification in short batches** — group the steps that use the same screen or setup into one checklist and ask only for what failed or looked wrong. Present a step alone when later steps depend on its result
 4. **Fix issues inline** — if the human reports a failure, diagnose and fix it (spawning a Developer agent if code changes are needed), then re-verify that step before moving on
    - **Fix-vs-feature gate**: an operator request arising mid-HAT that adds new behavior (a FEATURE) is promoted to a scoped design review before implementation; only look-and-feel FIXES ride the inline protocol. The fix-vs-feature line is the Flight Director's call, made out loud.
-   - **Multi-surface scope trigger**: even when classified as a look-and-feel fix, if the change spans more than one page/surface (e.g. it touches another internal page, the chrome, or main-process wiring beyond the surface under test), spawn a lightweight Developer design-review pass before the implementing spawn. Two missions of data show multi-surface "cosmetic" fixes routinely carry riders (unguarded inputs, cross-file wiring) that a review catches cheaply.
-5. **Commit when all steps pass** — update artifacts and commit
+   - **Multi-surface scope trigger**: if even a look-and-feel fix spans more than one page or surface, have the Developer making it do the design check first (2a step 3). These fixes routinely carry riders, such as unguarded inputs and cross-file wiring
+5. **Commit when all steps pass** — update artifacts (including the flight-level updates in 2d if this is the last leg), commit, and push. If a draft PR is open and no interactive leg remains, mark it ready for review
 
 **Standard (autonomous) legs**: Spawn a Developer agent — but do NOT review or commit after each leg.
 
-1. **Spawn a Developer agent** (Task tool, `subagent_type: "general-purpose"`)
-   - Working directory: the project root (inherit the current working directory)
-   - Provide the "Implement" prompt from the leg-execution phase file's Prompts section
-   - The Developer updates leg status to `in-flight`, implements to acceptance criteria
-   - When done, the Developer updates leg status to `landed`, updates the flight log, and signals `[LAND:leg]` — it does not commit
-   - In your spawn prompt, state that these completion steps override any completion checklist carried in the leg file itself — legs planned under an older protocol may tell it to commit, mark the leg `completed`, or signal `[COMPLETE:leg]`
-   - In your spawn prompt, instruct the Developer that whenever it changes the leg's status, it must also perform any transition-time handling the project's `.flightops/ARTIFACTS.md` defines for that transition (default: none). State this directly in the prompt — don't assume the crew file carries it.
+1. **Hand the leg to a Developer** with the "Implement" prompt from the leg-execution phase file
+   - Continue the previous leg's Developer with `SendMessage` when it is available: it already knows the project, the flight, and the code so far. Send the new leg, what changed, and the standing instructions below: include them in every hand-off, whether a spawn or a continuation, because a long-running agent can lose earlier ones
+   - Spawn a new one (`subagent_type: "general-purpose"`) for the first leg, when `SendMessage` is unavailable, when the last Developer failed or its leg was aborted, or when the next leg is in an unrelated part of the codebase
+   - The Developer updates leg status to `in-flight`, implements to acceptance criteria, then sets it `landed`, updates the flight log including every file it touched, and signals `[LAND:leg]` — it does not commit
+   - Tell the Developer to run only the tests that cover what it changed; the full suite runs once, in 2d
+   - State that these completion steps override any completion checklist carried in the leg file itself — legs planned under an older protocol may tell it to commit, mark the leg `completed`, or signal `[COMPLETE:leg]`
+   - Instruct the Developer that whenever it changes the leg's status, it must also perform any transition-time handling the project's `.flightops/ARTIFACTS.md` defines for that transition (default: none). State this directly — don't assume the crew file carries it.
 
 ### 2c: Leg Transition
 
-After the Developer signals `[LAND:leg]`:
-1. Increment `legs_completed`
-2. If more autonomous legs remain → return to 2a
-3. If this was the last autonomous leg → proceed to Phase 2d
+**Design ahead.** Developers run in the background, so draft the next leg (2a) while the current one is being implemented. Hold flight-log writes until the current leg lands, and leave the draft in `planning`. Stay one leg ahead at most, and wait if the next leg's shape depends on how this one turns out.
+
+On `[LAND:leg]`, correct the draft against what the Developer actually did (deviations, moved or renamed code), set it `ready`, and hand it over. After the last autonomous leg, go to Phase 2d.
 
 ### 2d: Flight Review and Commit
 
 After all autonomous legs are implemented (all uncommitted):
 
-1. **Spawn a Reviewer agent** (Task tool, `subagent_type: "general-purpose"`)
-   - Working directory: the project root (inherit the current working directory)
-   - Provide the "Review" prompt from the leg-execution phase file's Prompts section
-   - The Reviewer evaluates ALL uncommitted changes against acceptance criteria and code quality
+1. **Start the review and the full test suite together.** Run the suite yourself in the background, with a timeout, while a Reviewer agent (`subagent_type: "general-purpose"`) works. Wait for both results before going on
+   - Provide the "Review" prompt from the leg-execution phase file's Prompts section, and say that you are running the suite so it need not
+   - The Reviewer evaluates ALL uncommitted changes against acceptance criteria, code quality, and whether CLAUDE.md, README, and other docs reflect any new commands, endpoints, configuration, or APIs
    - In addition to the crew prompt, instruct the Reviewer that new classical-only public-key cryptography (RSA, DH, ECDH/ECDSA/EdDSA) is a blocking issue unless the flight records a design decision for it — post-quantum (ML-KEM or hybrid for key exchange, ML-DSA/SLH-DSA for signatures) is the standard
    - Also tell the Reviewer that redundant tests are a finding: CI time is a cost
    - The Reviewer signals `[HANDOFF:confirmed]` or lists issues with severity
-2. **If issues found**, spawn a new Developer agent to fix them
-   - Provide the "Fix Review Issues" prompt from the leg-execution phase file with the Reviewer's feedback
-   - Loop review/fix until the Reviewer confirms
-3. **Commit** after review passes — include all code changes, updated flight log, and all leg statuses updated to `completed`
-4. **Manage PR**: Open a draft PR with the leg checklist in the body (see PR Body Format below), all legs checked off
+2. **If there are blocking issues or test failures**, send them to the flight's last Developer with the "Fix Review Issues" prompt, then send the same Reviewer the fix diff to re-check
+   - Continue both with `SendMessage`; spawn new agents only if it is unavailable. Never give the Reviewer the Developer's reasoning
+   - Non-blocking issues alone do not start another round: fix them in the same pass or record them in the flight log
+   - Re-run the full suite once after the last fix. **Max 3 cycles**, then escalate to the human
+3. **Close out the artifacts** before committing, so one commit holds everything: set every finished leg to `completed`, set the flight to `landed`, and check the flight off in the mission artifact (sorties have none — skip). If a HAT or other interactive leg is still to come, leave the flight `in-flight` and do the flight-level updates in that leg's commit. Perform any transition-time handling `.flightops/ARTIFACTS.md` defines for each (default: none)
+4. **Commit** all code and artifacts yourself, once the suite has passed and the review is confirmed — no agent is needed for this
+5. **Open the PR**, ready for review (as a draft only while an interactive leg remains), with the leg checklist in the body (see PR Body Format below)
 
 ## Phase 3: Flight Completion
 
-1. **Verify all legs** show `completed` status
-2. **Verify flight log** has entries for all legs
-3. **Verify documentation** — check that CLAUDE.md, README, and other project docs reflect any new commands, endpoints, configuration, or APIs introduced during the flight. If not, spawn a Developer agent to update them.
-4. **Update flight status** to `landed`, performing any transition-time handling `.flightops/ARTIFACTS.md` defines for that transition (default: none)
-5. **Check off flight** in mission artifact (sorties have none — skip)
-6. **Signal `[COMPLETE:flight]`**
-7. **Hand off to the operator** — The PR is ready for review. Recommend `/mission-control:flight-debrief` next, on the flight branch before merging, so the debrief joins this PR; merging first is the operator's call.
+1. **Signal `[COMPLETE:flight]`**
+2. **Hand off to the operator** — The PR is ready for review. Recommend `/mission-control:flight-debrief` next, on the flight branch before merging, so the debrief joins this PR; merging first is the operator's call.
 
 The debrief transitions the flight to `completed`.
 
 ## Behavior Tests as Acceptance Verification
 
-A flight (or a specific leg) may declare its acceptance criteria via a **behavior test** spec — a Zephyr-style two-column Action | Expected Result table, run via the `/mission-control:behavior-test` skill with two live AI agents (Executor + Validator) using the Witnessed pattern. Behavior tests verify real-environment observation that doesn't fit unit/integration tests (UI flows, multi-component interactions, AI agent behavior).
+A flight or leg may use a **behavior test** spec for acceptance criteria that unit and integration tests cannot cover (UI flows, multi-component interactions, AI agent behavior). Author specs inline during planning, following `${SKILL_DIR}/../behavior-test/AUTHORING.md`.
 
-**Where they fit in this workflow:**
-
-- A leg authored during Phase 2a may reference a behavior-test slug instead of (or in addition to) inline verification steps — e.g., "Acceptance: `/mission-control:behavior-test discord-engagement` passes."
-- When the Flight Director reaches such a leg, run the test by invoking `/mission-control:behavior-test {slug}` directly (not by spawning a Developer agent — the run skill orchestrates its own crew).
-- The behavior-test's run log lands at the project's configured behavior-test run-log location (per ARTIFACTS.md), committed; evidence lives at an ephemeral path outside the project tree and is never committed (see the behavior-test skill's Evidence Handling). The leg's flight-log entry references the run log.
+- A leg references the test by slug, e.g. "Acceptance: `/mission-control:behavior-test discord-engagement` passes."
+- Run it yourself by invoking the skill, not through a Developer — it orchestrates its own crew.
+- The leg's flight-log entry references the run log.
 - A failing behavior test is an unmet acceptance criterion: **the leg does not land while the test fails.** Investigate, fix in a new commit (no amend), re-run. If the operator instead accepts the failure as a known issue, the leg may land with that disposition recorded in the flight-log entry alongside the run-log path — the flight debrief carries it forward.
-
-**Authoring behavior-test specs**: specs are written inline during planning conversations (flight design, leg design), not via a dedicated skill. See `${SKILL_DIR}/../behavior-test/AUTHORING.md` for the authoring guide (interview shape, spec format, common pitfalls). Format is canonical in the project's `.flightops/ARTIFACTS.md`.
-
-**Crew prompts** (Executor + Validator) live at `.flightops/agent-crews/behavior-tests-execution.md` — installed by `/mission-control:init-project` and modifiable per project.
 
 ## Architecture
 
-The Flight Director (you) orchestrates according to this skill. Project crew composition, roles, models, and prompts are defined in `.flightops/agent-crews/leg-execution.md`.
+The Flight Director (you) orchestrates according to this skill. Project crew composition, roles, models, and prompts are defined in `.flightops/agent-crews/leg-execution.md`. Where an older crew file's protocol disagrees with this skill (fresh agents for every leg, a separate commit agent), this skill wins.
 
 **Separation is mandatory.** Project crew agents run in the project and load its CLAUDE.md and conventions. The Reviewer has no knowledge of the Developer's reasoning — only the resulting changes. This provides objective review.
 
@@ -182,18 +161,11 @@ Signals are part of the Flight Control methodology and are NOT configurable per-
 
 ## Flight Director Decision Log
 
-Log orchestration decisions in the flight log under `### Flight Director Notes` — phase file loaded, agents spawned, review-cycle calls, escalations, signal interpretations. Anyone reading the log should understand not just what the crew did but why MC made the choices it did.
+Under `### Flight Director Notes` in the flight log, record only decisions a later reader could not infer from the artifacts: risk-tier calls, scope and pivot calls, fix-vs-feature calls, escalations, review rounds beyond the first and design-check blocks (with cause). One line each, with the reason. Do not log spawns, signals, or files loaded.
 
 ## Git Workflow
 
 All agents work in the project root on a feature branch created at flight start. Branch naming and commit message format follow the project's **Git Conventions** in `.flightops/ARTIFACTS.md` — create the flight branch per that scheme at flight start (for a sortie, the sortie branch scheme).
-
-**PR lifecycle:**
-
-| Event | Action |
-|-------|--------|
-| All legs complete | Open draft PR with all legs checked off |
-| Flight landed | Mark PR ready for review |
 
 **PR body format:**
 
@@ -210,14 +182,6 @@ All agents work in the project root on a feature branch created at flight start.
 - [x] `{leg-slug}` — {brief description}
 ```
 
-## Error Handling
+## Rolling Back
 
-| Situation | Action |
-|-----------|--------|
-| Developer agent fails mid-leg | Spawn new Developer with context of what failed |
-| Design review loops > 2 times | Escalate to human with unresolved design issues |
-| Code review loops > 3 times | Escalate to human |
-| Leg marked aborted | Escalate to human with abort details |
-| Artifact discrepancy | Remediate before proceeding |
-| Off the rails | Roll back to last leg commit, escalate |
-| Agent hangs on tests | Kill the agent, spawn new Developer to isolate and fix hanging tests |
+Earlier legs sit uncommitted in the same working tree, so when a leg fails or is aborted, undo only that leg's changes, using the files its Developer listed — never reset or check out the whole tree. Escalate to the human with what happened.

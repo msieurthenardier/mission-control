@@ -11,7 +11,7 @@ The Flight Director (Mission Control) orchestrates this phase using the
 - **Model**: Sonnet
 - **Role**: Implements code changes. Also performs design reviews against real
   codebase to validate leg specs before implementation.
-- **Actions**: implement, fix-review-issues, commit, review-leg-design
+- **Actions**: implement, fix-review-issues, review-leg-design
 
 ### Reviewer
 - **Context**: project root (current working directory)
@@ -34,34 +34,31 @@ The Flight Director (Mission Control) orchestrates this phase using the
 
 - Developer and Reviewer load the project's CLAUDE.md and conventions
 - Reviewer has NO knowledge of Developer's reasoning — only resulting changes
-- Each agent instance gets fresh context (no carryover between legs)
+- A Developer may carry over between legs; a Reviewer never sees a Developer's messages
 
 **Note:** Handoff signals (`[HANDOFF:review-needed]`, `[HANDOFF:confirmed]`, `[BLOCKED:reason]`, `[LAND:leg]`) are defined by the Flight Control methodology in the agentic-workflow skill, not in this file. Do not modify signal names here — they must match what the Flight Director expects.
 
 ## Interaction Protocol
 
-### Design Review
-1. Flight Director spawns **Developer** for design review
-2. Developer reviews leg against codebase, provides structured assessment
-3. Flight Director incorporates feedback
-4. Max 2 review cycles — escalate to human if unresolved
+### Design Review (high-risk legs)
+The implementing Developer checks the leg against the codebase and returns its
+findings before editing. The Flight Director fixes the leg, then continues it.
+Max 2 rounds, then escalate to human.
 
 ### Implementation
-1. Flight Director spawns **Developer** to implement
-2. Developer implements to acceptance criteria, marks the leg `landed`, updates flight log
-3. Developer signals [LAND:leg]; the Flight Director proceeds to the next leg
+The Developer implements, marks the leg `landed`, updates the flight log, and
+signals [LAND:leg].
 
 ### Code Review (once per flight)
 1. After the last autonomous leg lands, Flight Director spawns **Reviewer** to
    evaluate all uncommitted changes from every leg
 2. If **Accessibility Reviewer** is enabled and any leg involves UI changes,
    spawn in parallel with Reviewer
-3. If issues: Flight Director spawns new **Developer** to fix
-4. Loop until all reviewers signal [HANDOFF:confirmed] — max 3 cycles
+3. Fixes go to the flight's last Developer, and the same reviewers re-check them,
+   until all signal [HANDOFF:confirmed] — max 3 cycles
 
 ### Commit (once per flight)
-1. Flight Director spawns **Developer** to commit the whole flight
-2. Developer commits code + artifacts in one commit, reports the commit ref
+The Flight Director commits code + artifacts in one commit.
 
 ## Template Variables
 
@@ -90,26 +87,11 @@ action: review-leg-design
 Read the leg artifact at {leg-artifact-path}. Cross-reference its acceptance
 criteria, implementation guidance, and file references against the actual codebase.
 
-Evaluate:
-1. Acceptance criteria — specific, verifiable, complete?
-2. Implementation guidance — complete and correctly ordered?
-3. Edge cases — missing scenarios?
-4. Codebase state — account for working tree, existing tooling, uncommitted changes?
-5. File/line references — accurate against current codebase?
-6. Dependencies — prerequisite legs completed? Outputs available?
+Check that the criteria can be met and verified, that references and prerequisites
+are accurate, and that no case or existing consumer is missed.
 
-Provide structured output:
-
-**Overall assessment**: approve | approve with changes | needs rework
-
-**Issues** (ranked by severity):
-- [high/medium/low] Description — recommended fix
-
-**Suggestions** (non-blocking):
-- Description
-
-**Questions** (for the designer):
-- Question
+Report only problems, each with severity (high/medium/low) and a fix. High means the
+leg would produce wrong or unverifiable work as written.
 ```
 
 ### Developer: Implement
@@ -123,12 +105,11 @@ leg: {leg-number}
 action: implement
 
 Read leg artifact. Update leg status to in-flight. Implement to acceptance criteria.
-Run tests with a timeout flag appropriate to this project's test runner — fail fast,
-do not wait indefinitely for hanging tests. If a test hangs, isolate and fix it.
-Update flight log with outcomes. Propagate changes to artifacts (flight, mission, leg),
-CLAUDE.md, README, and other project documentation as needed. When done, update leg
-status to landed and report what you implemented and how you verified it. Do not
-commit. Signal [LAND:leg].
+Run the tests that cover your changes, with a timeout so a hang fails fast.
+Update CLAUDE.md, README, and other project docs the change affects. Record outcomes,
+deviations, and how you verified each criterion in the flight log. When done, update
+leg status to landed. Do not commit. Reply with only what the next leg needs to know,
+then signal [LAND:leg].
 ```
 
 ### Reviewer: Review
@@ -192,19 +173,4 @@ Address the following review feedback:
 
 Fix all blocking issues. Non-blocking issues: fix if straightforward, otherwise
 note as accepted. Signal [HANDOFF:review-needed] when fixes are complete.
-```
-
-### Developer: Commit
-
-```
-role: developer
-phase: flight-commit
-project: {project-slug}
-flight: {flight-number}
-action: commit
-
-Review has passed for the whole flight. Commit all uncommitted changes (code +
-artifacts) in a single commit, following the Git Conventions in .flightops/ARTIFACTS.md.
-Include the artifact updates the Flight Director listed when spawning you.
-Report the commit ref.
 ```
