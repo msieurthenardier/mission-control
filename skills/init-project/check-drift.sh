@@ -182,6 +182,13 @@ if [[ -f "$ARTIFACTS" ]]; then
   if grep -Eq 'mission-control:[A-Za-z0-9_-]+\.md' "$ARTIFACTS" 2>/dev/null; then
     echo "migration-pending:014"
   fi
+
+  # 016 - artifact formats that predate 2.0: sections the skills no longer ask
+  # for. The operator may keep them; the marker comment records that choice.
+  if grep -Eq '^### Flight Briefing|^## Files Affected|^## Closing Summaries' "$ARTIFACTS" 2>/dev/null \
+     && ! grep -q "migration-016: kept" "$ARTIFACTS" 2>/dev/null; then
+    echo "migration-pending:016"
+  fi
 fi
 
 # The project's CLAUDE.md may live at the project root or in .claude/ — Claude
@@ -224,4 +231,22 @@ if [[ -n "$CREW_DIR" && -f "$CREW_DIR/leg-execution.md" ]] \
    && { grep -q "COMPLETE:leg" "$CREW_DIR/leg-execution.md" 2>/dev/null \
         || ! grep -q "LAND:leg" "$CREW_DIR/leg-execution.md" 2>/dev/null; }; then
   echo "migration-pending:008"
+fi
+
+# 015 - crew files that still describe the pre-2.0 protocol: fresh agents for
+# every leg and a commit agent, the maintenance roundtable, or behavior-test
+# agents re-spawned per checkpoint. A file the operator chose to keep carries the
+# marker comment.
+if [[ -n "$CREW_DIR" ]]; then
+  for CHECK in \
+    "leg-execution.md:no carryover between legs|to commit the whole flight" \
+    "routine-maintenance.md:[Rr]oundtable" \
+    "behavior-tests-execution.md:Re-spawned per checkpoint by default"; do
+    CREW_FILE="$CREW_DIR/${CHECK%%:*}"
+    if [[ -f "$CREW_FILE" ]] && grep -Eq "${CHECK#*:}" "$CREW_FILE" 2>/dev/null \
+       && ! grep -q "migration-015: kept" "$CREW_FILE" 2>/dev/null; then
+      echo "migration-pending:015"
+      break
+    fi
+  done
 fi

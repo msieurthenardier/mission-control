@@ -16,11 +16,7 @@ A service report carries one recurring Flight Control methodology **trend** to `
 
 ## When to Use
 
-**Whenever the operator chooses.** This skill is not attached to any debrief, any phase gate, or any schedule. Nothing invokes it and no skill hands off to it. `/mission-control:routine-maintenance` may *mention* that a corpus has accumulated; a mention is not a trigger.
-
-In practice that means after several missions, when there is enough accumulated material for patterns to be visible. Debriefs are the instrument; this is the periodic read of what they recorded. Running it after every mission produces events, not trends — and events are what floods a tracker.
-
-A sweep re-reads the whole corpus every time, by design. A pattern that sat below the threshold six months ago may have crossed it since. **The second sweep is the normal case, not the first** — step 1 exists because of it, and every classification below has to hold when the same clusters come back around.
+Whenever the operator chooses, typically after several missions. Nothing invokes this skill and no skill hands off to it; `/mission-control:routine-maintenance` may mention that a corpus has accumulated, which is not a trigger. Every sweep re-reads the whole corpus, because a pattern below the threshold last time may have crossed it since.
 
 ## Prerequisites
 
@@ -60,10 +56,12 @@ Read every artifact in this project that records how the methodology behaved. Lo
 - **Maintenance reports** — findings attributed to process rather than code
 - **Escalated squawks and sorties** — a squawk or sortie that failed its qualification gate often marks a place where the methodology mis-sorted the work
 
-**Do this in two passes.** A mature corpus does not fit in one context, and a partial read fails silently and directionally: it undercounts, the threshold is a count, and an undercount reads as "no trend here."
+A partial read fails silently: it undercounts, and the threshold is a count.
 
-1. **Extract.** Artifact by artifact, reduce each to its methodology observations, written to a working file **outside the project tree** (`mktemp -d`). Per observation: what the methodology did, what was expected, what it cost, the skill and phase, the flight and mission it belongs to (for a sortie, the sortie is both), the date, and the plugin version if the artifact records one. Frame the extraction by intent — what you are looking for — rather than by section heading; project-owned artifacts do not owe you a fixed structure.
-2. **Cluster over the extracts only**, never over the original artifacts.
+- **If the whole corpus fits comfortably in context**, read it in parallel batches and cluster directly, with no working file.
+- **If it does not**, extract first, then cluster over the extracts only. Split the corpus by mission across parallel agents spawned in one message; each reads only its share, runs no network commands, and writes its observations to a working directory **outside the project tree** (`mktemp -d`).
+
+For each observation capture: what the methodology did, what was expected, what it cost, the skill and phase, the flight and mission it belongs to (for a sortie, the sortie is both), the date, and the plugin version if the artifact records one. Look for these by intent, not by section heading; project-owned artifacts do not owe you a fixed structure.
 
 Count **artifacts found** against **artifacts read**. If they differ, say so plainly. **Do not make a threshold decision on an incomplete sweep** unless the operator is told the coverage and accepts it explicitly — a filing based on a partial corpus is a confidently quantified guess.
 
@@ -84,7 +82,7 @@ For each cluster record: its observations, the flights and missions they span, t
 
 A cluster is a trend when it has **at least three independent observations spanning at least two missions**.
 
-**An independent observation is one distinct underlying occurrence** — a single time the methodology did the thing, attributed to the flight it happened in. It is *not* one artifact mentioning it. This matters because the corpus double-reports by construction: a mission debrief's methodology feedback is derived from its flight debriefs, so the same occurrence appears in both. **That is one observation, not two.** Count occurrences, never documents.
+**An independent observation is one distinct underlying occurrence** — a single time the methodology did the thing, attributed to the flight it happened in. It is *not* one artifact mentioning it: a mission debrief restates its flight debriefs, so an occurrence that appears in both is **one observation, not two.** Every count in this skill, including a `Recurred` comment's claim of growth, counts occurrences, never documents.
 
 **A sortie counts as its own mission** for the span. It is a standalone flight with no parent mission, planned and debriefed on its own, so its occurrences are as independent of any mission's as two missions' are of each other. Its flight debrief is its only debrief — there is no mission debrief restating it to de-duplicate.
 
@@ -92,7 +90,7 @@ Maintenance reports and escalated squawks are **corroborating only**. They stren
 
 Below the threshold, a cluster is an event. Leave it in the corpus and say so — the next sweep will pick it up if it keeps happening.
 
-**Override checkpoint.** Before continuing, present every sub-threshold cluster to the operator, ranked by observation count, and ask once whether any should proceed anyway. This is the only moment an override is possible; surfacing them in the closing report instead would tell the operator what they might have overridden after everything else was already filed. Anything they promote carries `below threshold` in its occurrence line, and the local artifact records the override.
+**Override checkpoint.** Take sub-threshold clusters through steps 5 and 6 too. Then, in the same message as step 8's query approval, list them ranked by observation count and ask whether any should proceed, with the literal query string each would use. The two questions get separate answers; a bare "yes" approves only the queries for clusters at or above the threshold, and a query for a cluster the operator does not promote is never run. Anything promoted carries `below threshold` in its occurrence line, and the local artifact records the override.
 
 ### 5. Gate
 
@@ -167,9 +165,9 @@ Describe the **pattern**, then one generic instance of it. Not five instances �
 
 A search query transmits content: the terms are chosen by this project, from this project's corpus. It is covered by rule 1, and that it is a read does not exempt it.
 
-**Build the query from a closed vocabulary only**: skill names, artifact names, lifecycle state values, phase names, and the **default** signal names read from `${SKILL_DIR}/../init-project/defaults/agent-crews/`. Read them from the plugin, never from the project's own `.flightops/` — crew files and `ARTIFACTS.md` are project-owned and freely renamed, so a project's signal or artifact names are project vocabulary, not shared vocabulary. Run the query against the deny-list tokens and patterns from step 6. Then show the operator the literal query strings and get a yes before running anything.
+**Build the query from a closed vocabulary only**: skill names, artifact names, lifecycle state values, phase names, and the **default** signal names read from `${SKILL_DIR}/../init-project/defaults/agent-crews/`. Read them from the plugin, never from the project's own `.flightops/` — crew files and `ARTIFACTS.md` are project-owned and freely renamed, so a project's signal or artifact names are project vocabulary, not shared vocabulary. Run the query against the deny-list tokens and patterns from step 6. Then show the operator the literal query strings, in the same message as step 4's override question, and get a yes before running anything.
 
-On approval, search in this order:
+On approval, run all of these in one parallel batch:
 
 1. **Upstream open issues**, then **closed issues separately** — closed issues resolve the deferred gate criterion 3, and sharing one result budget with open issues buries them:
    ```bash
@@ -243,11 +241,7 @@ Two or three lines. One generic instance, minimal, in methodology terms.
 - Since last reported: {what has accumulated}
 ```
 
-Those five sections are fixed-format on purpose, and they are the exact field labels the repository's issue form produces — so a swept report and a hand-filed one aggregate as one shape. They are the only thing that makes a corpus of reports countable: which skill, which phase, which versions, how often, over how long. **Span and version range are the trend evidence**: "still happening eight months and two releases later" is the claim a maintainer can act on.
-
-If the corpus predates version stamping, write `unrecorded before {installed version}` rather than inventing a range. An honest gap beats a fabricated span.
-
-The `Differs` line is the point of the comment. Each occurrence either matches the issue exactly or names the one dimension it varies on. That tightens an issue's scope as reports accumulate instead of scattering it across near-duplicates — and when the `Differs` lines on an issue stop clustering, that is the signal the issue is carrying more than one defect and should be split.
+The five trailing sections are fixed: they match the field labels of the repository's issue form, so reports can be counted together. If the corpus predates version stamping, write `unrecorded before {installed version}` rather than inventing a range. In a comment, `Differs` names the one dimension this occurrence varies on, or says it matches exactly.
 
 **Style, enforced:**
 
@@ -276,7 +270,7 @@ What it *can* do is catch what tokens and patterns cannot: phrasing that only ma
 - Have it also check the classes 10a cannot enumerate: customer or partner names, product names, internal system names, domain vocabulary, artifact excerpts, stack traces, project code
 - It returns `[CLEAR]`, or the specific spans that fail and why
 
-Any failure goes back to step 7 for a rewrite, not a patch.
+With several trends, draft them all, run 10a on all, then spawn one reviewer per draft in a single message. Any failure goes back to step 7 for a rewrite, not a patch, and the rewrite repeats 10a and 10b.
 
 ### 11. Approve
 
@@ -368,41 +362,3 @@ Write the refreshed status back to the artifact:
 Records with no issue number — `draft` and `withheld` — are never dereferenced. Report `draft` records separately and ask whether the operator filed them by hand; an unanswered `draft` is a report that silently never left. Report `withheld` records too, with their reasons, so a standing refusal stays visible.
 
 Call out anything upstream has fixed. That is usually a cue to run `/mission-control:preflight-check`.
-
-## Guidelines
-
-### Trends, not events
-
-The threshold is the whole design. A methodology defect worth a maintainer's attention is one that kept happening to a working operator across missions — not one that happened once on a hard afternoon. Debriefs already capture the events; this skill's only job is to tell which of them turned out to be patterns.
-
-That is why nothing invokes this skill. Anything that runs it on a fixed cadence tied to the work — per flight, per mission, per release — reintroduces the granularity the threshold exists to filter.
-
-### Count occurrences, never documents
-
-The corpus describes the same occurrence more than once by design: a mission debrief's methodology feedback is derived from its flight debriefs. Counting documents inflates every trend by roughly double and makes two occurrences look like a pattern. Every count in this skill — the threshold, the trailer, a `Recurred` comment's claim of growth — is a count of distinct occurrences.
-
-### The second sweep is where it goes wrong
-
-Re-running is the normal case. That is why prior reports are read first and seed the clustering, why "already reported, unchanged" sends nothing at all, and why a `withheld` or `declined` report is not quietly re-proposed. A sweep that re-derives its clusters from scratch, re-counts inflated numbers, and posts a `Recurred` comment claiming growth that is really double-counting is the worst output this skill can produce — it is wrong, confident, and quantified.
-
-### Joining beats filing — but only on the same root cause
-
-New issues are the exception, and a trend this project already reported is a comment at most. The exception matters just as much: the failure mode of a join-biased design is a handful of magnet issues carrying eighty comments across four unrelated defects, unsplittable without reading all eighty. Run the root-cause test every time, and file new when it says new.
-
-### Vanity is the failure mode
-
-The gate's second criterion exists because subjective preference is the easiest thing to generate and the least useful thing to receive. An observed cost is the price of admission, and across a trend that cost is cumulative and countable. A report with no cost is an opinion, and opinions do not converge.
-
-### Terse is a kindness
-
-The maintainer reads every one of these. Under 200 words, plain words, no preamble. A trend spanning twenty occurrences still gets 200 words; the count does the arguing.
-
-### One report, one trend
-
-Two patterns are two reports even when the same sweep found them. A merged report cannot be individually confirmed, closed, or counted — and a cluster that needed merging to look significant was two events, not one trend.
-
-## Output
-
-Deliverable: the service report artifact(s), persisted per `ARTIFACTS.md`, plus a sweep summary.
-
-Report: the span covered, artifacts read against artifacts found, every cluster with its occurrence count, the threshold decision and any override, the gate outcome and root-cause test for those that proceeded, what was sent (new issue / comment / reaction / nothing), and the upstream links.

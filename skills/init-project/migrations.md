@@ -199,13 +199,11 @@ Signals and the review/commit cadence are methodology, not project customization
 2. Otherwise apply these edits to the project's file, preserving any project customization around them:
    - **Signals note**: `[COMPLETE:leg]` → `[LAND:leg]`.
    - **Interaction Protocol — Implementation**: the Developer marks the leg `landed`, updates the flight log, and signals `[LAND:leg]`; the Flight Director proceeds to the next leg. Drop any "signals `[HANDOFF:review-needed]`" step.
-   - **Interaction Protocol — Code Review and Commit**: mark both once per flight. Review runs after the last autonomous leg lands over every leg's changes; the commit agent commits code + artifacts in one commit and reports the commit ref.
+   - **Interaction Protocol — Code Review and Commit**: mark both once per flight. Review runs after the last autonomous leg lands over every leg's changes; the Flight Director then commits code + artifacts itself, in one commit.
    - **Template Variables**: `{leg-number}` is available in `review-leg-design` and `implement` only.
    - **Implement prompt**: end with "update leg status to landed and report what you implemented and how you verified it. Do not commit. Signal [LAND:leg]." — replacing any "Do NOT commit yet — signal [HANDOFF:review-needed]" ending.
    - **Review, Review Accessibility, Fix Review Issues prompts**: `phase: flight-review`; remove the `leg: {leg-number}` line; review "all changes on the flight branch relative to its base" rather than "since the last commit".
-   - **Commit prompt**: `phase: flight-commit`; remove the `leg:` line; reduce the body to the mechanical commit — commit all uncommitted changes (code + artifacts) in a single commit per the Git Conventions in `.flightops/ARTIFACTS.md`, including the artifact updates the Flight Director listed at spawn, then report the commit ref. Remove the per-leg checklist (acceptance criteria, leg status, flight.md, mission.md) and any `[COMPLETE:leg]` signal; those steps are protocol and now live in `FLIGHT_OPERATIONS.md`.
-
-3. Re-run `check-drift.sh`; `migration-pending:008` must no longer fire.
+   - **Commit prompt**: delete it, and drop commit from the Developer's actions. The Flight Director makes the commit.
 
 **User message:**
 > Updating `.flightops/agent-crews/leg-execution.md` for the flight-end review and commit: legs now land uncommitted and signal `[LAND:leg]`; one review and one commit happen after the last leg. Your customizations are kept; only the protocol steps and prompts change. Existing artifacts unaffected.
@@ -310,8 +308,6 @@ The current template replaces the checklist with a one-line note that completion
 
 2. Find leg artifacts (per `ARTIFACTS.md`) whose status is `planning` or `ready` and that carry the old checklist — they will be executed under the new protocol. List them for the operator and, on confirmation, make the same replacement in each. Leave legs at `in-flight` or later alone: they are records of flights run under the old protocol.
 
-3. Re-run `check-drift.sh`; `migration-pending:012` must no longer fire.
-
 **User message:**
 > Replacing the leg completion checklist in `.flightops/ARTIFACTS.md` with a pointer to the protocol in `FLIGHT_OPERATIONS.md`. The old checklist told the Developer to commit each leg and signal `[COMPLETE:leg]`, which contradicts the flight-end review and commit. Legs not yet started get the same change with your confirmation; legs already flown are left as they are.
 
@@ -361,10 +357,43 @@ When Flight Control became a plugin, skill names were namespaced as `/mission-co
 
 3. Update links inside artifacts that point at a renamed file (for example a flight's link to its mission, or a maintenance report's "triggered by" link), using the same substitution as action 1, limited to the artifact directories.
 
-4. Re-run `check-drift.sh`; `migration-pending:014` must no longer fire.
-
 **User message:**
 > Fixing artifact file names in ARTIFACTS.md: mission, flight, and debrief locations read `mission-control:mission.md` and similar, left over from the plugin's skill renaming. Any artifacts already created under those names are renamed with your confirmation, and links to them updated. Skill references like `/mission-control:flight` are unaffected.
+
+---
+
+### 015 — Refresh crew files for the 2.0 protocol
+
+Version 2.0 reuses agents instead of spawning a fresh one for each task: one Developer carries over between legs and through review fixes, the Flight Director makes the commit, behavior-test agents stay alive for the whole run, and routine maintenance replaces the roundtable with a single Architect pass. The skills override older crew text, but an agent given an old prompt still reads conflicting instructions.
+
+**Detected by** `check-drift.sh` → `migration-pending:015`, when a crew file still describes one of those older protocols. Apply after 001–014, and between flights.
+
+**Actions:**
+
+1. Compare every file in `.flightops/agent-crews/` with its default in `${SKILL_DIR}/defaults/agent-crews/`. In one message, list the files that differ and, for each, any project customization found (added roles, changed models, extra prompt instructions).
+2. For a file with no customization, overwrite it with the default.
+3. For a customized file, ask whether to take the default, take the default with the customizations carried over (recommended), or keep the file as it is. If it is kept, add `<!-- migration-015: kept -->` at the end of the file so this migration stops being reported.
+
+**User message:**
+> Refreshing `.flightops/agent-crews/` for version 2.0: agents are reused across legs and review rounds, and several prompts are shorter. Files you have customized are changed only with your agreement.
+
+---
+
+### 016 — Shorten the artifact formats
+
+Version 2.0 trims the formats in `ARTIFACTS.md` that made agents write the same thing twice: the leg's inputs, outputs, and file list, the flight's pre-flight and completion checklists, the flight briefing, the flight log's session notes, and overlapping debrief sections. Projects that keep the old formats still work; their agents just write more.
+
+**Detected by** `check-drift.sh` → `migration-pending:016`, when `ARTIFACTS.md` still has a Flight Briefing section, a Files Affected section in the leg format, or closing summaries in the behavior-test run log. Apply after 001–015. Existing artifacts are not rewritten.
+
+**Actions:**
+
+1. Compare the project's `ARTIFACTS.md` with `${SKILL_DIR}/templates/ARTIFACTS-files.md` for the mission, flight, leg, sortie, squawk, flight log, debrief, and behavior-test run-log formats, and the Flight Briefing section.
+2. Show the operator which formats would change and any project-specific fields found in them, then ask once whether to update.
+3. On yes, replace each old format with the template's, carrying over project-specific fields. Leave locations, naming, Git Conventions, the upstream reporting setting, and project-defined create- and transition-time actions as they are. Remove the Flight Briefing section only if the project does not use briefings.
+4. If the operator keeps any of the old formats, add `<!-- migration-016: kept -->` at the end of `ARTIFACTS.md` so this migration stops being reported.
+
+**User message:**
+> Shortening the artifact formats in ARTIFACTS.md for version 2.0, so agents write less for each leg, flight, and debrief. Locations, conventions, and your own fields are kept, and existing artifacts are not touched. You can keep the current formats if you prefer.
 
 ---
 
@@ -372,7 +401,7 @@ When Flight Control became a plugin, skill names were namespaced as `/mission-co
 
 To add a new migration:
 
-1. Assign the next sequential ID (e.g., `015`)
+1. Assign the next sequential ID (e.g., `017`)
 2. Add its detection to `check-drift.sh` — emit `migration-pending:{id}` when the migration is needed, and nothing once it's been applied (idempotent)
 3. Document it here: rationale, the **Actions** to perform (prefer `mv` over copy-and-delete to preserve file contents and git history), and a short **User message**
 4. Note ordering if it depends on an earlier migration having run

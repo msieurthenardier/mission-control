@@ -12,11 +12,11 @@ Flight Control organizes work into three hierarchical levels:
 - **Flights** (balanced) — Technical specifications with pre/in/post-flight checklists; one coherent cluster of design decisions and risks
 - **Legs** (AI-optimized) — Coherent feature slices with explicit acceptance criteria; boundaries sit at decision and risk points, not effort
 
-Beside the hierarchy sits the **squawk** — a standalone artifact for a single bug fix or routine servicing update, with no parent mission, flight, leg, or debrief. Squawks are qualified by a strict gate (one item, no design decisions, bounded blast radius, verifiable); work that fails the gate is escalated to a sortie, flight, or mission. See `docs/squawks.md`.
+Three units sit outside the hierarchy:
 
-Between the squawk and the mission sits the **sortie** — a flight with no parent mission, for one self-contained outcome with one cluster of design decisions that fits one flight. It carries a short charter (outcome, why now, success criteria, constraints) in the mission's place and is otherwise a flight: same artifact, lifecycle, crews, `agentic-workflow` execution, and `flight-debrief`, which is its only debrief. The difference from a squawk is design, not size — a sortie may touch shared interfaces, schemas, and security surface, because it gets full flight review. Its gate has an escalation rule like the squawk's: a second decision cluster found during design promotes it to a mission as that mission's first flight; it never widens in place. See `docs/sorties.md`.
-
-Pointing the other way is the **service report** — the feedback channel from projects back to this repository. A squawk records a defect in the consumer's codebase; a service report records a recurring defect in the methodology and files it here as a GitHub issue. It is **operator-invoked only, on no cadence**: nothing triggers it and no skill hands off to it. It sweeps the project's accumulated flight and mission debriefs for observations that turned out to be long-running trends, with a threshold of three independent occurrences across two missions — occurrences, not documents, since mission debriefs restate their flight debriefs. Debriefs record; the sweep decides. `routine-maintenance` may mention that a corpus has accumulated, recommend-only; nothing may invoke the sweep. See `docs/service-reports.md`. Its two absolute rules: nothing is sent without the operator approving the exact text, and a finding that cannot be stated without project information is never filed.
+- **Squawk** — one bug fix or routine servicing update, with no parent, legs, or debrief. A strict gate qualifies it; work that fails the gate is escalated, never widened in place. See `docs/squawks.md`.
+- **Sortie** — a flight with no parent mission: one outcome, one cluster of design decisions, a short charter in the mission's place, and otherwise the full flight lifecycle and review. A second decision cluster found during design promotes it to a mission. See `docs/sorties.md`.
+- **Service report** — recurring methodology trends from a project's debriefs, filed here as GitHub issues. Operator-invoked only, on no cadence; no skill may invoke it. Nothing is sent without the operator approving the exact text, and a finding that cannot be stated without project information is never filed. See `docs/service-reports.md`.
 
 Alongside the planning hierarchy, Flight Control includes **behavior tests** — Zephyr-style multi-step acceptance tests run with two live AI agents (an Executor and an independent Validator) using the **Witnessed** pattern. See `skills/behavior-test/AUTHORING.md` for the authoring guide.
 
@@ -54,7 +54,7 @@ Projects carry copies of the synced methodology files, crew defaults, and an `AR
 - Adding a crew default makes projects report `crew-missing`.
 - A change that needs edits to project-owned files (`ARTIFACTS.md`, `CLAUDE.md`, crew files) needs a new migration: add detection to `skills/init-project/check-drift.sh` (the single source of detection) and an entry in `skills/init-project/migrations.md`. See "Adding Future Migrations" there.
 
-The SessionStart hook surfaces drift in one line and recommends `/mission-control:preflight-check` or `/mission-control:init-project`. Hooks and skills recommend only; `init-project` owns applying migrations, with confirmation.
+The SessionStart hook surfaces drift in one line and recommends `/mission-control:init-project`. Hooks and skills recommend only; `init-project` owns applying migrations, with confirmation.
 
 The same hook tells the operator when a newer plugin version is published, because Claude Code does not refresh third-party marketplaces with auto-update off. It reads `version` from `.claude-plugin/plugin.json` on the default branch of the manifest's `repository`, at most once a day, caching the result in the plugin's data directory. A merged version bump is therefore what announces a release; bumping on a branch announces nothing.
 
