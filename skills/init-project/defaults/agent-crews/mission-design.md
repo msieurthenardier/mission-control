@@ -16,18 +16,12 @@ and uses project-side agents to validate technical viability.
 
 ## Interaction Protocol
 
-### Research & Interview
-1. Flight Director researches codebase and external context
-2. Flight Director interviews human about outcomes, stakeholders, constraints, criteria
-3. Human must explicitly sign off before proceeding — iterate until approved
-
-### Technical Viability Check
-1. Flight Director spawns **Architect** to review draft mission against codebase
-2. Architect evaluates: Are proposed outcomes achievable? Are there technical risks
-   the mission doesn't account for? Does the stack support what's being asked?
+1. Flight Director researches, interviews the human, and drafts the mission
+2. Flight Director spawns **Architect** in the background to review the draft against
+   the codebase, and presents the draft to the human meanwhile. A single-flight
+   mission may skip the Architect
 3. Architect provides assessment — feasible / feasible with caveats / not feasible
-4. Flight Director incorporates feedback, re-interviews human if scope changes
-5. Human gives final sign-off
+4. Flight Director incorporates feedback; the human gives one sign-off once it is in
 
 ## Template Variables
 

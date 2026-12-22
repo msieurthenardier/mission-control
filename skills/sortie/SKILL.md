@@ -92,7 +92,9 @@ Follow the phases of `${SKILL_DIR}/../flight/SKILL.md` from Phase 1 step 4 onwar
 - **Prior debriefs** (Phase 1 step 5): read recent flight debriefs across the project — sorties and missions alike — that touch this sortie's likely scope.
 - **Artifacts**: the sortie artifact and flight log already exist from step 3; Phase 5 fills them in rather than creating new ones.
 
-Everything else — upstream reconnaissance, code interrogation, the user's open-ended input, the crew interview, behavior-test authoring, the Architect design review, and iteration to approval — runs exactly as it does for any flight.
+- **Interview** (Phase 3): the charter conversation already took the user's open-ended input. Ask only the technical questions that are still open, in one message; if there are none, go straight to the spec.
+
+Everything else — upstream reconnaissance, code interrogation, behavior-test authoring, the Architect design review, and iteration to approval — runs exactly as it does for any flight. Reconnaissance classifications and the HAT offer still need the user's answer; if there is no interview message, raise them with the spec.
 
 ### 5. Re-check the gate
 
@@ -123,31 +125,10 @@ When a sortie turns out to be more than one flight's worth of work:
 
 **If the sortie is `in-flight` or later**: do not move it. Handle the change through `/mission-control:agentic-workflow`'s mid-execution scope rules — the flight lands with what it chartered, or is aborted — and plan the discovered work as a new sortie or mission that links back. Record the decision in the flight log.
 
-The escalation gate is what keeps this path from becoming a bypass for mission planning. A sortie that quietly grows into a campaign has skipped every decision the mission gate exists to force.
-
-## Integration Points
-
-| Context | Behavior |
-|---------|----------|
-| **Execution** (`/mission-control:agentic-workflow sortie {NN}`) | Runs as any flight. There is no mission artifact to check off at landing. |
-| **Debrief** (`/mission-control:flight-debrief sortie {NN}`) | The sortie's only debrief. Also assesses the charter's success criteria and whether a sortie was the right vehicle — work a mission debrief would otherwise do. |
-| **Squawks** | A squawk that fails its gate only because it adds behavior, touches an interface, or needs one design call escalates to a sortie. |
-| **Routine maintenance** | Recommended after several completed sorties with no mission in between, so a project running only sorties still gets inspected. |
-| **Service reports** | A sortie counts as its own mission when a sweep measures a trend's span. |
-
 ## Guidelines
 
-### The Charter Is Short
-
-The charter is a few lines. If it needs stakeholders, a context essay, or more than four success criteria, the qualification gate is telling you it is a mission.
-
-### One Sortie, One Outcome
-
-Resist bundling. Two unrelated small features are two sorties. The sortie is the record, and a merged record cannot be individually escalated, aborted, or debriefed.
-
-### Not a Shortcut Around Review
-
-A sortie skips mission ceremony, not flight rigor. The Architect design review, the independent code review, and the debrief all happen. That rigor is what lets a sortie touch surfaces a squawk may not.
+- A charter that needs stakeholders, a context essay, or more than four success criteria is the qualification gate telling you it is a mission
+- Two unrelated small features are two sorties. A merged record cannot be individually escalated, aborted, or debriefed
 
 ## Output
 

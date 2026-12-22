@@ -18,129 +18,45 @@ Create a technical flight spec from a mission.
 
 ### Phase 1: Context Gathering
 
-1. **Verify project is initialized**
-   - Check if `.flightops/ARTIFACTS.md` exists
-   - **If missing**: STOP and tell the user to run `/mission-control:init-project` first
-   - Do not proceed without the artifact configuration
+Read these in parallel once ARTIFACTS.md has given you the locations.
 
-2. **Read the artifact configuration**
-   - Read `.flightops/ARTIFACTS.md` for how this project handles each artifact — its storage location, format, and any actions the project defines at create and transition time (e.g., transitioning a ticket, posting a notification)
+1. **Verify project is initialized** — if `.flightops/ARTIFACTS.md` is missing, STOP and tell the user to run `/mission-control:init-project` first
 
-3. **Read the parent mission** (for a sortie, its charter)
-   - Understand the outcome being pursued
-   - Identify which success criteria this flight addresses
-   - Note constraints that apply
+2. **Read the artifact configuration** — `.flightops/ARTIFACTS.md` says how this project handles each artifact: its storage location, format, and any actions the project defines at create and transition time (e.g., transitioning a ticket, posting a notification)
 
-4. **Check existing flights**
-   - What flights already exist for this mission?
-   - What's been completed vs. in progress?
-   - Are there dependencies on other flights?
+3. **Read the parent mission** (for a sortie, its charter) — its outcome, its constraints, and which success criteria this flight addresses
 
-5. **Review recent flight debriefs for relevant observations**
-   - Read recent flight debriefs in the project (within and adjacent to this mission)
-   - Look for test metrics observations: known slow suites, recurring flakes, persistent failures, growing skip lists — anything narrated by prior debriefs
-   - Look for unresolved technical concerns or recommendations that touch this flight's likely scope
-   - Carry forward into the technical approach and risk picture: e.g. "this area has slow integration tests, account for that in the verification approach"; "known flake in suite X, plan to fix or quarantine if touching that area"; "prior debrief flagged Y — verify whether still relevant"
+4. **Check existing flights** — their status and any dependencies
+
+5. **Check recent flight debriefs** — this mission's, plus any others that mention the area this flight touches (search for it rather than reading them all). Carry forward slow or flaky suites, persistent failures, growing skip lists, and unresolved concerns in this flight's likely scope
 
 ### Phase 1b: Upstream Reconnaissance
 
-**Applies when**: The flight sources work items from a prior artifact that cites specific code locations — a maintenance report, a flight or mission debrief that enumerates outstanding follow-ups, an issue tracker, or a security audit. Skip this phase for greenfield flights where no source artifact pre-enumerates findings.
+**Applies when** the flight sources work items from a prior artifact that cites specific code locations: a maintenance report, a debrief's outstanding follow-ups, an issue tracker, or a security audit. Cited items go stale as other flights land, so check them before designing legs. Do this in the same pass as Phase 2.
 
-Source artifacts go stale. Items cited weeks or even days ago may have been incidentally fixed by intervening flights, partially addressed, or the cited file/line may have moved. Without a recon pass, stale items get drafted into legs and only get caught at design review or implementation — wasted artifact churn and rework.
-
-**Goal**: Before designing legs, walk every cited item against current code and classify it.
-
-1. **Enumerate source items**
-   - Read the source artifact in full and identify every item it treats as outstanding, actionable work — regardless of how the artifact organizes them. Different projects use different headings, severity labels, and status conventions; identify items by intent, not by literal section name.
-   - Capture each item's cited file paths, line numbers, and the change it describes
-
-2. **Verify each item against current code**
-   - Read the cited locations (or grep for the cited symbols if line numbers have drifted)
-   - Determine whether the described gap still exists
-
-3. **Classify each item** into one of:
-   - **`confirmed-live`** — gap still exists, item is real work
-   - **`already-satisfied`** — code now reflects what the item asked for; recommend retiring
-   - **`partially-satisfied`** — some sub-points done, others not; scope down
-   - **`needs-human-recheck`** — cannot be verified mechanically (runtime state, external system, credentials, infrastructure that isn't in the repo)
-   - **`drifted`** — cited location moved or symbol renamed; needs re-locating before classification
-
-4. **Produce a Reconnaissance Report**
-   - Append the report to the flight log under a clearly-titled section (something like `## Reconnaissance Report` if the project's flight-log conventions don't dictate otherwise)
-   - One row per source item: `{item-id} | {classification} | {evidence: file:line or "cannot verify from repo"} | {recommendation}`
-   - For `already-satisfied`: cite the specific code that satisfies the item, so the user can audit your call
-
-5. **Default to flag-for-human, not auto-retire**
-   - Do NOT silently drop items classified as `already-satisfied` or `partially-satisfied`
-   - Present the recon report to the user before proceeding to Phase 2 and ask: "Confirm retirements / accept partial scope / override any classifications?"
-   - The user has authority to keep an item live even if you think it's satisfied (e.g., the satisfying code is incomplete in ways you can't see)
-
-6. **Carry retired items into the flight artifact**
-   - In the section of the flight artifact the project uses to enumerate scope items contributing to mission criteria, retired items appear as completed `[x]` entries with the satisfying evidence inline — they are NOT silently dropped from the spec
-   - This preserves traceability: a future reader can see all source items were considered, and which ones were judged already-satisfied during reconnaissance
+1. **Identify every item the source treats as outstanding work** — by intent, not by section name — and check each against current code
+2. **Classify each item**:
+   - **`confirmed-live`** — gap still exists
+   - **`already-satisfied`** — code now does what the item asked; recommend retiring
+   - **`partially-satisfied`** — some sub-points done; scope down
+   - **`needs-human-recheck`** — cannot be verified from the repo (runtime state, external system, credentials)
+   - **`drifted`** — location moved or symbol renamed; re-locate it, then classify
+3. **Get the user's call in the Phase 3 message**: confirm retirements, accept partial scope, or override. Never drop an item silently; the user may keep one live that you think is satisfied
+4. **Record the result when Phase 5 creates the artifacts**: a reconnaissance report in the flight log, one row per item (`{item-id} | {classification} | {evidence: file:line or "cannot verify from repo"} | {recommendation}`), and retired items as completed `[x]` entries with their evidence where the flight artifact lists its scope
 
 ### Phase 2: Code Interrogation
 
-Explore the project's codebase to inform the technical approach:
+Read the code this flight will touch, enough to settle the technical approach: affected source, tests, and configuration, established patterns, and dependencies. Check whether the flight adds or modifies database tables, and if so which migration tooling and patterns the project uses.
 
-1. **Identify relevant code areas**
-   - What existing code relates to this flight?
-   - What patterns are already established?
-   - What dependencies exist?
+### Phase 3: Crew Interview
 
-2. **Find files likely to be affected**
-   - Source files to modify
-   - Test files to create/update
-   - Configuration changes needed
+Ask everything in one message: a brief summary of what you learned, an open invitation for approach preferences, priorities, and concerns, any reconnaissance classifications to confirm, and the technical questions that code and mission leave open. Give a recommended answer with each question. Settle from the code whatever the code can answer, and verify prerequisites yourself where you can. Include whether they want an optional HAT leg (see Leg Identification). Follow up only where an answer opens a real gap.
 
-3. **Understand existing patterns**
-   - Code style and conventions
-   - Error handling approaches
-   - Testing patterns
+### Phase 4: Design Decisions
 
-4. **Check for schema/migration implications**
-   - Does this flight add or modify database tables?
-   - What migration tooling does the project use?
-   - Are there existing migration patterns to follow?
-
-### Phase 3: User Input
-
-Before asking structured technical questions, share a brief summary of what you learned during context gathering and code interrogation, then prompt the user for open-ended input:
-
-- "Here's what I've gathered about the mission context and codebase: [summary]. Before I ask specific technical questions, what are your thoughts on what this flight should cover? Feel free to share approach preferences, priorities, concerns — anything that should shape this flight."
-
-Use the user's response to inform and focus the crew interview questions that follow.
-
-### Phase 4: Crew Interview
-
-Ask technical questions to resolve the approach:
-
-1. **Technical approach**
-   - "Should we extend existing code or create new modules?"
-   - "What's the preferred pattern for [specific decision]?"
-   - "Are there performance considerations?"
-
-2. **Open questions**
-   - Surface ambiguities in requirements
-   - Clarify edge cases
-   - Identify unknowns
-
-3. **Design decisions**
-   - Document choices and rationale
-   - Get agreement on trade-offs
-   - Note constraints discovered
-   - For any criterion verified against the real environment, the behavior test's **apparatus** (which measurement surface drives and observes it) is itself a design decision — vet it like any other
-   - A DD that rests on an empirical premise should have that premise verified before it's locked
-   - **Premise-audit the apparatus on BOTH axes — can it *act*, and can it *observe*?** It's easy to audit only the feasibility/ingestion premise ("can the apparatus drive the system the way a real actor would?") and forget the **assertion/observability premise** ("can the apparatus *observe*, through an existing surface, everything the acceptance criteria must assert?"). Both are static facts checkable at planning with code citations. A skipped observability audit surfaces later as a mid-flight scramble for a way to read the state under test — e.g. a verification harness that can drive real traffic but then can't locate or read the record that traffic produced, forcing a test-only seam to be added reactively. Cite the read path (the endpoint/projection/log the assertion will consume) alongside the act path when locking the apparatus DD.
-
-4. **Prerequisites verification**
-   - "Is [dependency] ready?"
-   - "Do we have access to [resource]?"
-
-5. **Validation approach**
-   - "How will this flight be validated?"
-   - "Is test automation needed, or is manual verification sufficient?"
-   - "What tests should be created or updated?"
+- Document each choice with its rationale and trade-off
+- A decision that rests on an empirical premise has that premise verified before it's locked
+- For any criterion verified against the real environment, the behavior test's **apparatus** (which measurement surface drives and observes it) is itself a design decision. **Audit it on both axes: can it *act* as a real actor would, and can it *observe*, through an existing surface, everything the acceptance criteria assert?** Cite the code for both the act path and the read path (the endpoint, projection, or log the assertion consumes). A skipped observability audit surfaces mid-flight as a test-only seam added reactively
 
 ### Phase 5: Spec Creation
 
@@ -152,7 +68,7 @@ Also create the flight log artifact (empty, ready for execution notes), likewise
 
 ### Phase 5b: Design Review
 
-Spawn an Architect agent to validate the flight spec against the real codebase before presenting it to the crew.
+Spawn an Architect agent in the background to validate the flight spec against the real codebase, and start Phase 6 without waiting for it.
 
 Read `.flightops/agent-crews/flight-design.md` for crew definitions and prompts (fall back to defaults at `${SKILL_DIR}/../init-project/defaults/agent-crews/flight-design.md`).
 
@@ -169,17 +85,16 @@ Read `.flightops/agent-crews/flight-design.md` for crew definitions and prompts 
    - High-severity issues: must fix before proceeding
    - Medium-severity issues: fix unless there's a clear reason not to
    - Low-severity issues and suggestions: apply at discretion
-3. **Re-review if substantive changes were made** — spawn another Architect for a second pass
-   - Skip if only minor/cosmetic fixes were applied
+3. **Re-review only if** the assessment was "needs rework", or a fix or the operator replaced a design decision
+   - Limit it to what changed. Continue the same Architect if a `SendMessage` tool is available; otherwise spawn a new one with the changed sections and the issues they address
    - **Max 2 design review cycles** — if issues persist after 2 rounds, escalate to human
-4. **Proceed to Phase 6** with a codebase-validated spec
 
 ### Phase 6: Iterate
 
-1. Walk through the spec with the crew
-2. Validate technical approach is sound
-3. Confirm leg breakdown is appropriate
-4. Refine until approved
+1. Present the spec in one message, saying that the design review is still running. Point out the design decisions, the leg breakdown, and anything that needs a decision
+2. When the review arrives, tell the user only what changed and what now needs their call
+3. Refine until approved. Approval comes after the review is in
+4. On approval, set the flight status to `ready`, performing any transition-time handling ARTIFACTS.md defines (a sortie re-checks its gate first)
 
 ## Guidelines
 
@@ -202,17 +117,17 @@ Break flights into legs based on decision and risk boundaries, not effort:
 - Do NOT split by task type — model, endpoint, validation, and tests belong in one leg; an implementing agent carries the full slice in one pass
 - Consider dependencies between legs
 
-**For scaffolding flights**: Include a final `verify-integration` leg
-
 **For interface changes**: Identify consumers that need updates
 
-**For documentation**: Consider whether README, CLAUDE.md, or other docs need updates as part of this flight — especially for flights adding new CLI commands, API endpoints, or configuration options
+**For carry-forward debt from prior debriefs**: when multiple small items touch the same files or directories, bundle them into a single shared-surface leg rather than scheduling separate flights or letting them decay. Items that don't share a surface stay separate.
 
-**For carry-forward debt from prior debriefs**: when multiple small items touch the same files or directories, bundle them into a single shared-surface leg rather than scheduling separate flights or letting them decay. Items that don't share a surface stay separate — bundling unrelated work just to "pull forward" is how scope creep enters maintenance work.
+**For schema changes**: Migration creation and execution belong in the same leg as the schema change; verify against the live database, not just mocks
 
-**For schema changes**: Include explicit migration legs and verify against the live database, not just mocks
-
-**For HAT and alignment**: During the crew interview, ask the user whether they'd like to include an interactive HAT (human acceptance test) and alignment leg. Explain that this optional leg is a guided HAT session — the agent walks the user through a series of tests and verification steps, fixing issues along the way until the user is satisfied with the results. If the user opts in, include it in the breakdown, marked as optional. A HAT is for alignment, and alignment may mean behavior changes as well as look-and-feel fixes — neither is assumed. The scope of what surfaces is relative to the scope of work the HAT is reviewing: a HAT leg closing one flight tends to be small; a HAT flight closing a mission carries more, because more has accumulated behind it. Which form to use — the operator present per flight, or one broader session at the end — is the operator's trade-off; ask, and size the HAT to the scope it aligns, planning for flexibility rather than a fixed checklist. Changes that add or alter behavior still route through the fix-vs-feature gate in `/mission-control:agentic-workflow`; they are legitimate HAT outcomes, not scope creep. When the flight's acceptance is pinned by behavior specs or other external readers, record the contract they depend on (ids, routes, shapes) in a design decision — a HAT change to that contract is a spec re-author, handled deliberately, not an inline fix. Where the surface shares state with something the operator won't be looking at (another window, session, or client), include at least one such state in the walk.
+**For HAT and alignment**: In the interview, offer an optional HAT (human acceptance test) and alignment leg: the agent walks the user through verification steps, fixing issues until they are satisfied. Mark it optional in the breakdown.
+- The operator chooses between a HAT per flight and one broader session at the end of the mission. Size it to the work it reviews, and plan for flexibility rather than a fixed checklist
+- Behavior changes are legitimate HAT outcomes; they route through the fix-vs-feature gate in `/mission-control:agentic-workflow`
+- When acceptance is pinned by behavior specs or other external readers, record the contract they depend on (ids, routes, shapes) in a design decision. A HAT change to that contract is a deliberate spec re-author, not an inline fix
+- Where the surface shares state with something the operator won't be looking at (another window, session, or client), include at least one such state in the walk
 
 ### Pre-Flight Rigor
 
@@ -220,7 +135,7 @@ Break flights into legs based on decision and risk boundaries, not effort:
 - Design decisions MUST be documented with rationale
 - Prerequisites MUST be verified, not assumed
 - **Environment conflicts**: Flights introducing network services (ports, databases, containers) must check for conflicts with existing services on the developer's machine during planning. Ask: "What else is running that could conflict?"
-- **Behavior-test execution prerequisites**: When a flight names a behavior test as an acceptance gate, record as a prerequisite — verified at planning — the apparatus-audited environment (running instance, live browser/MCP, fixtures). Probe the apparatus before the flight lands. The Executor + Validator run re-spawn-per-checkpoint by default; live continuation (experimental `SendMessage`, requires `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`) is an optimization, not a prerequisite.
+- **Behavior-test execution prerequisites**: When a flight names a behavior test as an acceptance gate, record as a prerequisite — verified at planning — the apparatus-audited environment (running instance, live browser/MCP, fixtures). Probe the apparatus before the flight lands.
 
 ### Adaptive Planning
 
