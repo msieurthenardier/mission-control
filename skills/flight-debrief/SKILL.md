@@ -35,20 +35,11 @@ A sortie (`/mission-control:flight-debrief sortie {number}`) is a flight with no
    - **Not merged**: the debrief belongs on the flight branch, in the flight's PR
    - **Merged**: the debrief belongs on a new branch. Tell the operator before writing anything
 
-4. **Load flight documentation**
-   - Read the mission for overall context and success criteria (for a sortie, its charter)
-   - Read the flight for objectives, design decisions, and checkpoints
-   - Read ALL legs to understand the planned implementation
-   - Read the complete flight log for ground truth on what happened
+4. **Start the crew** — spawn both Phase 2 agents now, in one message, in the background. They do their own reading, so nothing below needs to finish first
 
-5. **Load project context**
-   - Read the project's `README.md` and `CLAUDE.md` (at the root or in `.claude/`)
-   - Identify key implementation files from leg outputs and flight log
+5. **Load flight documentation** while they run: the mission (for a sortie, its charter), the flight, all legs, and the complete flight log. Skip anything already in context from running the flight
 
-6. **Examine actual implementation**
-   - Read files created or modified during the flight
-   - Compare intended vs actual implementation
-   - Note deviations, workarounds, or unexpected discoveries
+6. **Spot-check the implementation** — the crew agents read the code. Open source files only where the log or a crew finding needs settling
 
 ### Phase 2: Crew Debrief Interviews
 
@@ -58,68 +49,22 @@ Read `.flightops/agent-crews/flight-debrief.md` for crew definitions and prompts
 
 **Crew models**: spawn each crew agent with the model the crew file assigns to its role, passed as the spawn's `model` parameter (`haiku`, `sonnet`, or `opus`). An omitted `model` runs the agent on this session's model, usually the most expensive one available; omit it only when the crew file assigns the role no model.
 
-#### Developer Interview
-1. **Spawn a Developer agent** in the project context (Task tool, `subagent_type: "general-purpose"`)
-   - Provide the "Debrief Interview" prompt from the flight-debrief phase file's Prompts section
-   - The Developer examines code changes, test coverage, patterns, and technical debt
-   - In addition to the crew prompt, the Flight Director directly instructs the Developer to: run the full test suite once, capture per-suite wall-clock timing, pass/fail counts (with names of any failing tests), skipped/ignored counts, and any flakes observed on the run; then read prior flight debriefs in the project and compare current metrics against any earlier numbers they find. Report findings as narrative — naming suites, quoting deltas, and proposing likely causes when visible from this flight's changes. Note any tests this flight made redundant.
-   - The Developer provides structured debrief input
+Spawn both agents in the same message, in the project context (Task tool, `subagent_type: "general-purpose"`). Neither needs the other's output. Tell each to report in under 400 words (test metrics excluded), giving only findings that would change a future flight and omitting empty headings.
 
-#### Architect Interview
-1. **Spawn an Architect agent** in the project context (Task tool, `subagent_type: "general-purpose"`)
-   - Provide the "Debrief Design Review" prompt from the flight-debrief phase file's Prompts section
-   - The Architect compares planned design decisions against actual implementation
-   - The Architect evaluates whether the flight design held up and provides feedback for future flights
-   - This closes the design feedback loop — the same role that reviewed the spec now evaluates the outcome
+- **Developer** — the "Debrief Interview" prompt from the crew file. Also instruct it directly to: run the full test suite once, capture per-suite wall-clock timing, pass/fail counts (with names of any failing tests), skipped/ignored counts, and any flakes observed on the run; then compare against the metrics in prior flight debriefs, naming suites, quoting deltas, and proposing likely causes when visible from this flight's changes. Note any tests this flight made redundant.
+- **Architect** — the "Debrief Design Review" prompt from the crew file.
 
 #### Human Interview
-Brief questions to capture insights documents may miss. Keep this lightweight — 2-3 questions max based on what you observed in the flight log.
-
-- **On anomalies/deviations**: "The log mentions [X] — what drove that decision?"
-- **On leg quality**: "Were any leg specs unclear or missing key context?"
-- **On blockers**: "What slowed you down most? Was it predictable?"
-
-Skip the human interview if the flight log is comprehensive and there are no obvious gaps.
+If the flight log leaves a gap that only the human can fill, ask at most 3 questions about specific log entries, in one message, while the crew agents are still running. Otherwise skip this.
 
 ### Phase 3: Deep Analysis
 
-Synthesize Developer input, Architect input, human input, and document analysis across multiple dimensions:
+Synthesize the crew reports, human input, and flight documents into the sections the project's debrief format defines. Record what a future flight would do differently; leave a section at one line when there is nothing to say.
 
-#### Outcome Analysis
-- Did the flight achieve its objective?
-- Which mission success criteria did this flight advance?
-- For a sortie: was each of the charter's success criteria met? Record met / not met with a note per criterion, the way a mission debrief assesses a mission's criteria, wherever the project's flight debrief format keeps its outcome assessment
-- Were all checkpoints met?
-- What value was delivered?
+For a sortie, also record met / not met with a note for each of the charter's success criteria, wherever the project's flight debrief format keeps its outcome assessment.
 
-#### Process Analysis
-- How accurate were the leg specifications?
-- Were there gaps requiring improvisation?
-- Did the leg sequence make sense?
-- Were legs appropriately sized?
-- Did acceptance criteria prove verifiable?
-
-#### Technical Analysis
-- What technical decisions were made during flight that weren't planned?
-- Were there architectural surprises?
-- What technical debt was introduced?
-- Does implementation align with project conventions?
-
-#### Test Metrics Capture
-- Run the full test suite as part of the debrief and record metrics: per-suite wall-clock timing, pass/fail counts, skipped/ignored tests, and any flakes observed on this run.
-- Read prior flight debriefs in this project for earlier metrics observations. Compare current numbers against whatever priors exist.
-- Surface meaningful changes — significant slowdowns, new failures, growing skip lists, recurring flakes — as narrative observations in whichever existing section best fits (Technical, Key Learnings, or What Could Be Improved).
-- If this is the first flight to capture metrics, the numbers seed comparisons for future flights.
-
-#### Deviation Analysis
-- What deviations occurred and why?
-- Were deviations captured in the flight log?
-- Should any deviations become standard practice?
-
-#### Knowledge Capture
-- What was learned that should be documented?
-- Are there reusable patterns that emerged?
-- Are README or CLAUDE.md updates needed?
+#### Test Metrics
+The Developer has already run the suite and compared it with prior debriefs; do not run it again. Record its numbers and any meaningful change (slowdowns, new failures, growing skip lists, recurring flakes) in the debrief: later flight planning and maintenance inspections read them.
 
 ### Phase 4: Skill Effectiveness Analysis
 
@@ -133,23 +78,9 @@ So be concrete even when the observation feels minor, and especially then. For e
 
 Record these where the project's flight debrief artifact keeps methodology observations. Two years of debriefs are only as useful as the worst-written entry in them.
 
-#### Mission Skill
-- Did the mission provide adequate context?
-- Were success criteria clear and measurable?
+Cover whichever Flight Control skills this flight actually exercised, including execution and review, and write "none" if nothing got in the way. Do not manufacture observations.
 
-#### Sortie Skill (sorties only)
-- Did the charter provide adequate context, and were its criteria clear and measurable?
-- Was a sortie the right vehicle? Say so concretely if the work behaved like a squawk (no real design decisions) or like a mission (a second decision cluster surfaced, the legs outgrew the soft limit, or the charter kept being reinterpreted)
-
-#### Flight Skill
-- Did the flight structure support execution?
-- Were design decisions adequately captured?
-- Was the leg breakdown appropriate?
-
-#### Leg Skill
-- Did legs provide sufficient implementation guidance?
-- Were acceptance criteria verifiable?
-- Were edge cases adequately identified?
+**Sorties only**: say whether a sortie was the right vehicle, concretely if the work behaved like a squawk (no real design decisions) or like a mission (a second decision cluster surfaced, the legs outgrew the soft limit, or the charter kept being reinterpreted).
 
 ### Phase 5: Generate Debrief
 
@@ -159,15 +90,15 @@ Persist the flight debrief artifact following the conventions `.flightops/ARTIFA
 
 Review the debrief's follow-up actions. Any that is a single concrete defect or routine servicing item — one item, no design decisions, bounded blast radius, verifiable — should become a squawk rather than a bullet that quietly dies in the debrief.
 
-Offer the candidates to the user:
+Ask the user once, covering both this and Phase 7:
 
-> "These follow-ups look like squawks rather than debrief notes: {list}. Log them? They'll be tracked with ids and surface in `/mission-control:squawk list` and the daily briefing."
+> "These follow-ups look like squawks: {list}. Log them? And may I mark the flight `completed`?"
 
-On confirmation, log each via the `/mission-control:squawk` skill (type `defect` or `servicing`, severity usually `routine`), and record the squawk id next to the item in the debrief so the trail stays connected. Leave anything that needs design work as a debrief recommendation — those belong to the next flight or mission.
+On confirmation, log them in one pass via the `/mission-control:squawk` skill (type `defect` or `servicing`, severity usually `routine`). The debrief already holds the report and evidence, so skip that skill's interview and its offer to complete them now. Record each squawk id next to its item in the debrief. Leave anything that needs design work as a debrief recommendation.
 
 ### Phase 7: Flight Status Transition
 
-Ask the user if the flight should be marked as `completed`. If confirmed, update the flight artifact's status from `landed` to `completed`, and perform any transition-time handling the project's `.flightops/ARTIFACTS.md` defines for that transition (default: none).
+If the user confirmed completion, update the flight artifact's status from `landed` to `completed`, and perform any transition-time handling the project's `.flightops/ARTIFACTS.md` defines for that transition (default: none).
 
 ### Phase 8: Maintenance Check (sorties only)
 
@@ -181,29 +112,7 @@ Count the sorties completed since the newest maintenance report (at the location
 
 ## Guidelines
 
-### Thoroughness Over Speed
-- Read files completely, not just skim
-- Consider root causes, not just symptoms
-- Think about systemic improvements
-
-### Be Specific and Actionable
-Avoid vague recommendations. Instead of "improve documentation," say:
-- "Add a 'Devcontainer Commands' section to CLAUDE.md documenting the docker exec workflow"
-
-When the debrief surfaces a "we should have caught this with a test" insight (especially behavior that needs real-environment observation — UI flow, multi-component interaction, AI agent behavior), recommend authoring a **behavior test** spec as a follow-up action. See `${SKILL_DIR}/../behavior-test/AUTHORING.md`. The spec gets written during the next planning conversation; the test gets run via `/mission-control:behavior-test {slug}` thereafter.
-
-### Distinguish Severity
-- **Critical**: Would have prevented significant rework or failure
-- **Important**: Would have meaningfully improved efficiency
-- **Minor**: Nice-to-have improvements
-
-### Credit What Worked
-Identify effective patterns that should be reinforced or codified.
-
-### Consider the Meta-Level
-- Did the mission/flight/leg hierarchy work?
-- Were the right artifacts being created?
-- Is there friction that could be eliminated?
+When the debrief surfaces a "we should have caught this with a test" insight that needs real-environment observation (UI flow, multi-component interaction, AI agent behavior), recommend authoring a **behavior test** spec as a follow-up action. See `${SKILL_DIR}/../behavior-test/AUTHORING.md`. The spec gets written during the next planning conversation.
 
 ## Output
 

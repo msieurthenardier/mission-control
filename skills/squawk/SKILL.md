@@ -61,12 +61,8 @@ If any one of these fails, it is not a squawk. Recommend `/mission-control:sorti
 ## Verb: Log
 
 1. **Qualify it.** Check the four criteria above out loud. If it fails one, say which, recommend `/mission-control:sortie`, `/mission-control:flight`, or `/mission-control:mission`, and stop — do not log a squawk as a workaround for scope.
-2. **Interview briefly** — this is a lightweight artifact, so keep it to what's missing. At most:
-   - For a `defect`: what was observed, where, and how to reproduce
-   - For `servicing`: what needs updating and why now
-   - Severity: `grounding` or `routine`
-   Skip any question the user's description already answers.
-3. **Gather evidence yourself** rather than asking for it. Read the relevant code, run the failing command, check the current dependency version. Cite durably — prefer `file:symbol` or `file:line — "snippet"` over bare line numbers. Keep it to a few lines; a squawk is not an investigation report.
+2. **Gather evidence yourself.** Read the relevant code, run the failing command, check the current dependency version. Cite durably — prefer `file:symbol` or `file:line — "snippet"` over bare line numbers. Keep it to a few lines; a squawk is not an investigation report.
+3. **Ask only for what is still missing**, in one message: how to reproduce a `defect`, why a `servicing` update is needed now. Propose the severity yourself and let the user correct it. If nothing is missing, ask nothing.
 4. **Assign the next sequence number** by scanning existing squawks at the location ARTIFACTS.md defines, following the project's naming conventions.
 5. **Write the artifact** with status `open`, persisted per ARTIFACTS.md, then perform any create-time handling the project defines for it.
 6. **Offer to complete it now** if severity is `grounding`, or if the user is not mid-flight. Otherwise leave it open.
@@ -85,25 +81,22 @@ Multiple squawks may be completed in one pass. That batching is the point: one b
 
 ### 1. Confirm the batch
 
-Read each named squawk. Reject any already `completed` or `escalated`. Present the batch and confirm before starting.
+Read each named squawk and drop any already `completed` or `escalated`, saying so. The operator named the ids, so start without asking again.
 
 ### 2. Create the branch
 
 Per the project's Git Conventions in ARTIFACTS.md, using the squawk branch scheme (single vs. batch).
 
-### 3. Spawn a Developer per squawk — sequentially
+### 3. Spawn one Developer for the batch
 
-Sequential, not parallel: the agents share one working tree, and concurrent edits collide.
+Spawn one Developer (Task tool, `subagent_type: "general-purpose"`, working directory: the project root) with the "Implement" prompt from the leg-execution crew file, adapted to the batch. Never run concurrent Developers: they would share one working tree. In your spawn prompt, state directly — do not assume the crew file carries it:
 
-For each squawk, spawn a Developer (Task tool, `subagent_type: "general-purpose"`, working directory: the project root) with the "Implement" prompt from the leg-execution crew file, adapted to the squawk. In your spawn prompt, state directly — do not assume the crew file carries it:
-
-- The squawk's report, evidence, and severity
-- That it must update the squawk's status to `in-progress`, and perform any transition-time handling the project's ARTIFACTS.md defines for that transition (default: none)
-- That it must record the **corrective action** and **verification** in the squawk artifact
+- Every squawk's report, evidence, and severity
+- That it works through them one at a time, moving each to `in-progress` as it starts and performing any transition-time handling the project's ARTIFACTS.md defines for that transition (default: none)
+- That it runs each squawk's own check as it goes, and the project's test suite once at the end of the batch
+- That it must record the **corrective action** and **verification** in each squawk artifact, including the files it touched, so one squawk can be backed out alone
 - That it must **NOT commit** — the Flight Director commits after review
-- **The scope gate**: if the fix turns out to require design decisions, touch shared interfaces or schemas, or spread beyond the reported surface, it must stop, revert its changes, and emit `[BLOCKED:exceeds-squawk-scope]` with an explanation — rather than growing the fix
-
-Then update the squawk's status to `in-progress`.
+- **The scope gate**, applied to each squawk separately: if a fix turns out to require design decisions, touch shared interfaces or schemas, or spread beyond the reported surface, it must stop that squawk, revert only that squawk's changes, report `[BLOCKED:exceeds-squawk-scope]` with the squawk id and an explanation, and carry on with the rest
 
 ### 4. Handle scope breaches
 
@@ -121,13 +114,13 @@ The Reviewer has no knowledge of any Developer's reasoning — only the resultin
 
 ### 6. Fix loop
 
-On issues, spawn a Developer with the "Fix Review Issues" prompt and the Reviewer's feedback. Re-review. **Max 3 cycles** — escalate to the human if issues persist.
+On blocking issues, send them all at once to a Developer with the "Fix Review Issues" prompt, then have the same Reviewer check only the fixes (resume it if possible, otherwise spawn one with its earlier findings). Non-blocking issues do not trigger another cycle: fix them alongside blocking ones or note them as accepted. **Max 3 cycles** — escalate to the human if blocking issues persist.
 
 ### 7. Commit and close out
 
 After the Reviewer confirms:
 
-1. Update each squawk artifact: status `completed`, completion date, sign-off (reviewer verdict), and the commit reference — performing any transition-time handling ARTIFACTS.md defines
+1. Update each squawk artifact: status `completed`, completion date, sign-off (reviewer verdict), and the branch name as the commit reference (a commit cannot contain its own sha; do not amend or add a commit for it) — performing any transition-time handling ARTIFACTS.md defines
 2. Commit code and squawk artifacts together, per the project's Git Conventions squawk commit scheme
 3. Open a PR, ready for review — not draft. A squawk has no multi-leg progression to track.
 4. Signal `[COMPLETE:squawk]`
@@ -149,28 +142,11 @@ When a squawk turns out to exceed its scope:
 
 The escalation gate is what keeps this path from becoming a bypass for real work. Aviation has the same rule: open the panel, find something bigger, and the aircraft goes to the hangar.
 
-## Integration Points
-
-| Context | Behavior |
-|---------|----------|
-| **Mid-flight** (`/mission-control:agentic-workflow`) | A defect found outside the current flight's scope gets logged as a `routine` squawk and deferred. The flight keeps flying. A `grounding` squawk in the flight's own path is completed before the flight continues. |
-| **Flight debrief** | Action items that are small and concrete become squawks with ids, rather than bullets that die in the debrief. |
-| **Routine maintenance** | Open and deferred squawks are prior context for the inspection. Advisory one-liners are logged as squawks instead of scaffolding a mission. |
-| **Daily briefing** | Open squawk counts and stale-squawk alerts per project. |
-
 ## Guidelines
-
-### Keep It Small
-
-A squawk artifact that takes longer to write than the fix takes to make is a failed squawk. The report and evidence together should be a handful of lines. If the item genuinely needs more, that is the qualification gate telling you it is a flight.
 
 ### One Squawk, One Item
 
 Resist bundling. Two unrelated defects are two squawks, even if you complete them in the same batch. The batch is an execution convenience; the artifact is the record, and a merged record can't be individually deferred, escalated, or reverted.
-
-### The Sign-Off Is Non-Negotiable
-
-Every completed squawk gets an independent Reviewer, however trivial the change. The review is scoped tightly and batched so it stays cheap — but it happens. Aviation signs off the bulb swap too.
 
 ### Squawks Are Not a Backlog
 

@@ -15,19 +15,9 @@ both the human and a project-side Architect to capture strategic technical persp
 
 ## Interaction Protocol
 
-### Architect Interview
-1. Flight Director loads full mission context (all flights, logs, debriefs, code)
-2. Flight Director spawns **Architect** to review overall system evolution
-3. Architect examines architectural changes across all flights
-4. Architect provides structured debrief input
-
-### Human Interview
-1. Flight Director interviews human with mission-level questions
-2. Covers coordination experience, outcome satisfaction, process feedback
-
-### Synthesis
-1. Flight Director synthesizes Architect input + human input + document analysis
-2. Generates mission debrief artifact
+1. Flight Director spawns **Architect** in the background to review system evolution across all flights
+2. While it runs, Flight Director reads the mission documents and asks the human one short set of questions
+3. Flight Director synthesizes all input into the mission debrief artifact
 
 ## Template Variables
 
@@ -47,28 +37,15 @@ phase: mission-debrief
 project: {project-slug}
 action: debrief-interview
 
-Review the system changes produced across all flights in this mission. Examine
-the architectural evolution, pattern consistency, and structural health.
+Review the system changes produced across all flights in this mission. Focus on
+what no single flight debrief could see: drift, inconsistency, and accumulated debt
+across flights.
 
-Provide structured input for the debrief:
+Report only findings that would change the next mission, with file references.
+Omit any heading with nothing to say:
 
-**Architectural Assessment**:
-- Did the system's architecture improve, maintain, or degrade?
-- Are there structural issues that emerged across flights?
-- Were design decisions consistent across the mission?
-
-**Pattern Analysis**:
-- What patterns were established? Are they good ones?
-- Is there inconsistency that should be reconciled?
-- Are there reusable patterns worth documenting?
-
-**Technical Debt**:
-- What debt was introduced across the mission?
-- What's the priority for addressing it?
-- Are there quick wins vs. long-term concerns?
-
-**Forward-Looking**:
-- What architectural considerations should the next mission account for?
-- Are there scaling or performance concerns on the horizon?
-- What documentation or conventions should be established?
+**Architecture**: whether structure improved or degraded, and where
+**Patterns**: inconsistencies to reconcile, patterns worth documenting
+**Debt**: what accumulated, in priority order
+**Next mission**: what it should account for
 ```
