@@ -124,21 +124,9 @@ With decisions made, break the flight into legs. Split at decision and risk boun
 - [ ] `email-verification` - Verification email and confirmation flow (external service boundary)
 ```
 
-### Pre-Flight Checklist
-
-Complete the gate check:
-
-```markdown
-### Pre-Flight Checklist
-- [x] All open questions resolved
-- [x] Design decisions documented
-- [x] Prerequisites verified
-- [x] Legs defined with acceptance criteria
-```
-
 ### Flight State: `ready`
 
-Pre-flight complete. Ready for execution.
+Questions are resolved, prerequisites are verified, and you have approved the spec. Ready for execution.
 
 ## Phase 4: Leg Execution
 
@@ -175,23 +163,16 @@ Create the User model and registration endpoint with validation and password has
 
 **Execution flow:**
 
-1. Leg design approved, moves to `ready`
+1. Leg design finished, moves to `ready`. For a high-risk leg, the Developer checks the design before editing
 2. Developer begins, leg moves to `in-flight`
 3. Developer completes implementation, leg moves to `landed`, flight log updated
-4. The next leg is designed and implemented the same way
+4. The same Developer carries on with the next leg, which was drafted while this one was being built
 5. After the last leg lands, a Reviewer verifies every leg's acceptance criteria against all uncommitted changes
 6. The whole flight is committed once and every leg moves to `completed`
 
-### Parallel vs. Sequential Legs
+### Leg Order
 
-Legs with no dependency between them can run in parallel:
-
-```
-user-registration ────► email-verification
-                  └───► account-settings-page
-```
-
-Email verification builds on the registration slice; a settings page only needs the model — so those two can proceed simultaneously once registration lands.
+Legs are implemented one after another, because they share one working tree. The Flight Director designs the next leg while the current one is being built, so the design work does not add waiting.
 
 ### Handling Aborted Legs
 
@@ -221,16 +202,6 @@ When every leg reaches `completed`:
 ### Legs
 - [x] `user-registration` - completed
 - [x] `email-verification` - completed
-```
-
-### Post-Flight Checklist
-
-```markdown
-### Completion Checklist
-- [x] All legs completed
-- [x] Code merged to main
-- [x] Tests passing in CI
-- [x] Documentation updated
 ```
 
 ### Verification

@@ -97,23 +97,6 @@ Good context includes:
 - Design decisions from the parent flight
 - Constraints that affect implementation
 
-### Inputs and Outputs
-
-Be explicit about state before and after:
-
-```markdown
-## Inputs
-- Prisma schema at `prisma/schema.prisma` with Post and Comment models
-- No existing User model or authentication
-
-## Outputs
-- User model added to Prisma schema
-- Migration file generated
-- Migration applied to development database
-```
-
-Inputs help the AI understand starting conditions. Outputs define the expected end state.
-
 ### Acceptance Criteria
 
 Define exactly what "done" means:
@@ -133,23 +116,16 @@ Acceptance criteria should be:
 - **Observable**: Can verify by inspection or test
 - **Complete**: Nothing else required for "done"
 
-### Verification Steps
+### Verification
 
-Tell the AI exactly *how* to confirm each criterion:
+Say how to confirm each criterion, on the criterion itself:
 
 ```markdown
-## Verification Steps
-- Run `npx prisma migrate status` — should show no pending migrations
-- Run `npm test` — all tests pass
-- Open browser to `/users` — page loads without errors
-- Tab through form fields — focus order matches visual order
-- Run `npx lighthouse --accessibility` — score ≥ 90
+## Acceptance Criteria
+- [ ] Migration applied — verify: `npx prisma migrate status` shows nothing pending
+- [ ] Registration tests pass — verify: `npm test -- registration`
+- [ ] Focus order matches visual order — verify: tab through the form
 ```
-
-Verification steps should be:
-- **Executable**: Commands or specific actions
-- **Deterministic**: Same result every time
-- **Mapped to criteria**: Clear which criterion each step validates
 
 For accessibility legs, include specific checks:
 - Keyboard navigation sequences to test
@@ -182,18 +158,6 @@ Implementation guidance helps when:
 - There are multiple valid approaches (pick one)
 - Constraints aren't obvious from context
 
-### Files Likely Affected
-
-Help the AI know where to look:
-
-```markdown
-## Files Likely Affected
-- `prisma/schema.prisma` - Add User model
-- `prisma/migrations/*` - New migration file (generated)
-```
-
-This isn't prescriptive—the AI might touch other files. It's a starting point for orientation.
-
 ## Leg Lifecycle
 
 Legs progress through defined states:
@@ -210,7 +174,7 @@ planning ──► ready ──► in-flight ──► landed ──► complete
 Leg is being designed. Acceptance criteria and implementation guidance being defined.
 
 **ready**
-Leg design approved. Ready for implementation.
+Leg design finished. Ready to hand to a Developer.
 
 **in-flight**
 AI agent actively working on implementation.
@@ -228,7 +192,7 @@ Leg cancelled. Changes are rolled back. Document the reason in the flight log.
 
 | From | To | Trigger |
 |------|----|---------|
-| planning | ready | Design review passes |
+| planning | ready | Flight Director finishes the design; for a high-risk leg, the implementing Developer checks it before editing |
 | ready | in-flight | Developer begins work |
 | in-flight | landed | Developer reports completion |
 | in-flight | aborted | Cannot proceed, changes rolled back |

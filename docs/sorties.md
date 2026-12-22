@@ -40,7 +40,7 @@ Where it sits between its neighbours:
 
 ## Anatomy
 
-A sortie is a flight artifact, stored per `ARTIFACTS.md` (default `sorties/{NN}-{slug}/`), with the same flight log, briefing, debrief, and legs as any flight, and the same lifecycle: `planning` → `ready` → `in-flight` → `landed` → `completed` (or `aborted`).
+A sortie is a flight artifact, stored per `ARTIFACTS.md` (default `sorties/{NN}-{slug}/`), with the same flight log, debrief, and legs as any flight, and the same lifecycle: `planning` → `ready` → `in-flight` → `landed` → `completed` (or `aborted`).
 
 The one addition is the **charter**, which takes the place of the mission link. It carries the part of a mission a flight still needs:
 

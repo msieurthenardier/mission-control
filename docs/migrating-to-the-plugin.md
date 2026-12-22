@@ -62,7 +62,7 @@ Repeat for every project from your old `projects.md`, plus any other project tha
 
 1. **Open Claude Code in the project's root.** The SessionStart hook prints a one-line notice, typically:
 
-   > Flight Control: this project is behind the installed mission-control plugin (methodology files outdated; migrations pending: 007). Recommend /mission-control:preflight-check for the full report or /mission-control:init-project to apply.
+   > Flight Control: this project is behind the installed mission-control plugin (methodology files outdated; migrations pending: 007). Recommend /mission-control:init-project, which lists pending migrations and asks before applying them.
 
    Projects that were behind before the plugin change may list earlier migrations too. That is fine; they are applied in order.
 

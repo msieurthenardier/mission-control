@@ -45,76 +45,33 @@ The flight log enables meaningful retrospectives by capturing:
 ```markdown
 # Flight Log: {Flight Title}
 
-## Flight Reference
-[{Flight Title}](flight.md)
-
-## Summary
-Brief overview of the flight's execution status and key outcomes.
-
----
+**Flight**: [{Flight Title}](flight.md)
 
 ## Leg Progress
 
 ### {Leg Name}
-**Status**: completed | landed | in-flight | aborted
+**Status**: landed | completed | in-flight | aborted
 **Started**: {timestamp}
 **Completed**: {timestamp}
-
-#### Changes Made
-- {Summary of what was implemented}
-- {Files modified and why}
-
-#### Notes
-{Any relevant observations during execution}
+**Changed**: {one or two lines}
+**Files**: {every file touched}
+**Verified**: {how the acceptance criteria were confirmed}
 
 ---
+
+*The sections below appear only when there is something to record.*
 
 ## Decisions
-
-Choices made during execution that weren't in the original plan.
-
-### {Decision Title}
-**Context**: Why this decision was needed
-**Options Considered**: What alternatives existed
-**Decision**: What was chosen
-**Rationale**: Why this choice was made
-**Impact**: How this affects the flight or future legs
-
----
+{Runtime decision not in the plan, why it was needed, and its effect on later legs}
 
 ## Deviations
-
-Departures from the planned approach.
-
-### {Deviation Title}
-**Planned**: What the flight specified
-**Actual**: What was done instead
-**Reason**: Why the deviation was necessary
-**Outcome**: Result of the deviation
-
----
+{What the flight specified, what was done instead, and why}
 
 ## Anomalies
+{What happened, severity, and how it was handled or "unresolved"}
 
-Unexpected issues or behaviors encountered.
-
-### {Anomaly Title}
-**Observed**: What happened
-**Expected**: What should have happened
-**Severity**: blocking | degraded | cosmetic
-**Resolution**: How it was handled (or "unresolved")
-**Follow-up**: Any actions needed later
-
----
-
-## Session Notes
-
-Chronological notes from each work session.
-
-### {Date/Session Identifier}
-- {Note about progress or observation}
-- {Note about what was attempted}
-- {Note about what was learned}
+## Flight Director Notes
+{Orchestration decisions and their rationale}
 ```
 
 ## When to Update the Flight Log
@@ -138,7 +95,7 @@ Record:
 Record:
 - Completion timestamp
 - Summary of changes made
-- Files modified
+- Every file touched, so one leg can be undone while the flight is still uncommitted
 - Any notes for future legs
 
 ### Encountering Issues
@@ -165,11 +122,10 @@ When designing new legs (during `/mission-control:agentic-workflow`), the flight
 ### API Authentication Leg
 **Status**: completed
 
-#### Changes Made
-- Implemented JWT auth in `src/middleware/auth.ts`
-- Used `jose` library instead of planned `jsonwebtoken` (see Decisions)
+**Changed**: JWT auth middleware, using `jose` instead of the planned `jsonwebtoken` (see Decisions)
+**Files**: `src/middleware/auth.ts`
 
-#### Decisions
+## Decisions
 **JWT Library Change**
 - Context: `jsonwebtoken` had CVE flagged in security scan
 - Decision: Switch to `jose` library
