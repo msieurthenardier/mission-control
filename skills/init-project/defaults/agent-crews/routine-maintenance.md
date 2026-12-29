@@ -39,6 +39,9 @@ Architect for severity assessment.
 - **Enabled**: false (enable when project has user-facing UI)
 - **Role**: Reviews codebase for accessibility compliance against WCAG 2.1 AA
   standards. Evaluates semantic HTML, keyboard navigation, screen reader
+  compatibility, color contrast, ARIA usage, and focus management.
+- **Actions**: review-accessibility
+
 ### Architect
 - **Context**: project root (current working directory)
 - **Model**: Opus

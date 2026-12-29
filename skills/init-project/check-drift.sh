@@ -199,6 +199,7 @@ PROJECT_ROOT="$(dirname "$EFFECTIVE_TARGET")"
 CLAUDE_MD_CANDIDATES=("$PROJECT_ROOT/CLAUDE.md" "$PROJECT_ROOT/.claude/CLAUDE.md")
 PENDING_007=false
 PENDING_010=false
+PENDING_017=false
 
 for CLAUDE_MD in "${CLAUDE_MD_CANDIDATES[@]}"; do
   if [[ ! -f "$CLAUDE_MD" ]] || ! grep -q "^## Flight Operations" "$CLAUDE_MD" 2>/dev/null; then
@@ -213,6 +214,12 @@ for CLAUDE_MD in "${CLAUDE_MD_CANDIDATES[@]}"; do
   elif ! grep -q "never the Flight Director" "$CLAUDE_MD" 2>/dev/null; then
     PENDING_010=true
   fi
+  # 017 - section still tells every session and spawned agent to read all the
+  # methodology files first. Only the section is searched; the project may use
+  # the same words elsewhere.
+  if awk '/^## /{on=/^## Flight Operations/} on' "$CLAUDE_MD" | grep -qi "read these files in order"; then
+    PENDING_017=true
+  fi
 done
 
 if $PENDING_007; then
@@ -220,6 +227,11 @@ if $PENDING_007; then
 # 010 stays silent while 007 is pending; 007 installs the current snippet anyway.
 elif $PENDING_010; then
   echo "migration-pending:010"
+fi
+
+# 017 also stays silent while 007 is pending, for the same reason.
+if $PENDING_017 && ! $PENDING_007; then
+  echo "migration-pending:017"
 fi
 
 # 008 - leg-execution crew file still speaks the per-leg review/commit protocol.

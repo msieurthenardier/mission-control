@@ -60,14 +60,6 @@ a colder verdict.
 - **Per-step actions**: judge `[a11y]`-marked rows; pass through
   non-marked rows silently.
 
-### Visual Validator (optional)
-- **Context**: project root (current working directory).
-- **Model**: Sonnet.
-- **Enabled**: false.
-- **Role**: Screenshot-diff comparison against a baseline. Pin: baselines
-  stay gitignored (user-global "test snapshots not committed" rule).
-  Use sparingly — visual regression is fragile and high-noise.
-
 ## Separation Rules
 
 - Executor and Validator load the project's CLAUDE.md and conventions

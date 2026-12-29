@@ -95,7 +95,7 @@ Set up phase-specific crew definitions that control how the Flight Director inte
 
 The project's `CLAUDE.md` may be at the project root (`CLAUDE.md`) or in `.claude/` (`.claude/CLAUDE.md`). Claude Code loads either as project instructions, so check both before deciding anything. Never create a second `CLAUDE.md` next to one the project already has. `CLAUDE.local.md` holds personal, uncommitted instructions and is never a destination.
 
-1. **If either file already has a Flight Operations section**, that file is the target. Leave the section unchanged unless migration 007 is pending, in which case replace the section's contents with the current snippet (that migration exists precisely to refresh this section), or migration 010 is pending, in which case replace only the Flight Director role paragraph. If both files have the section, Claude Code loads it twice: tell the operator, and ask which copy to keep before applying anything to it
+1. **If either file already has a Flight Operations section**, that file is the target. Leave the section unchanged unless migration 007 is pending, in which case replace the section's contents with the current snippet (that migration exists precisely to refresh this section), or migration 010 is pending, in which case replace only the Flight Director role paragraph, or migration 017 is pending, in which case replace only the reading list. If both files have the section, Claude Code loads it twice: tell the operator, and ask which copy to keep before applying anything to it
 2. **If a CLAUDE.md exists in exactly one location but has no Flight Operations section**, append the section below to that file
 3. **If both files exist and neither has the section**, ask the operator which file should carry it
 4. **If neither file exists**, create `CLAUDE.md` at the project root with the Flight Operations section below
@@ -107,11 +107,7 @@ The Flight Operations section:
 
 This project uses [Flight Control](https://github.com/msieurthenardier/mission-control) via the `mission-control` Claude Code plugin. Skills are invoked as `/mission-control:<skill>` from this project's root.
 
-**Before any mission/sortie/flight/leg/squawk work, read these files in order:**
-1. `.flightops/README.md` — What the flightops directory contains
-2. `.flightops/FLIGHT_OPERATIONS.md` — **The workflow you MUST follow**
-3. `.flightops/ARTIFACTS.md` — Where all artifacts are stored
-4. `.flightops/agent-crews/` — Project crew definitions for each phase (read the relevant crew file)
+**What to read.** The Flight Director invokes the skill for the job, and the skill says what to read. Spawned crew follow `.flightops/FLIGHT_OPERATIONS.md` and read the files their prompt names. Look up locations and formats in `.flightops/ARTIFACTS.md` only for the artifacts being read or written.
 
 **Flight Director role.** This session — the one the human talks to — is the Flight Director: it runs the Flight Control skills, plans directly, and orchestrates spawned crew, and never edits source itself. Spawned agents are crew, never the Flight Director. When a human says a leg is ready to implement, invoke `/mission-control:agentic-workflow`. Do not read the leg spec, plan execution steps, or execute commands directly — the skill orchestrates separate Developer and Reviewer agents and emits `[HANDOFF:...]` and `[COMPLETE:...]` signals. Planning skills (`/mission-control:mission`, `/mission-control:sortie`, `/mission-control:flight`, debriefs, `/mission-control:routine-maintenance`) produce artifacts only and never modify source files.
 

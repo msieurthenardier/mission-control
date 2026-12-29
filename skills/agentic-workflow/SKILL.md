@@ -5,7 +5,7 @@ description: Active orchestrator for multi-agent flight execution. Drives leg de
 
 # Agentic Workflow
 
-Orchestrate multi-agent flight execution. You drive the full leg cycle — designing legs, spawning Developer and Reviewer agents, and managing git workflow — for the project's flight. Leg design review is risk-tiered (high-risk legs get a per-leg design review; low-risk legs go straight to implementation).
+Orchestrate multi-agent flight execution. You drive the full leg cycle — designing legs, spawning Developer and Reviewer agents, and managing git workflow — for the project's flight.
 
 ## Pacing
 
@@ -43,8 +43,7 @@ A sortie runs exactly as any other flight. The only differences are where its ou
 3. **Read the mission artifact** — outcomes, success criteria, constraints. For a sortie, read its charter instead, which carries the same three things
 4. **Read the flight artifact** — objective, design decisions, leg list
 5. **Read the flight log** — ground truth from prior execution
-6. **Count total legs** from the flight spec — track progress throughout
-7. **Determine starting point** — which leg is next based on flight log and leg statuses
+6. **Determine starting point** — which leg is next based on flight log and leg statuses
 
 **Mark flight as in-flight**: After loading the flight artifact, if the flight status is `ready`, update it to `in-flight` before proceeding, performing any transition-time handling `.flightops/ARTIFACTS.md` defines for that transition (default: none). If already `in-flight`, leave it as-is.
 
@@ -104,8 +103,8 @@ Repeat for each leg in the flight.
    - Spawn a new one (`subagent_type: "general-purpose"`) for the first leg, when `SendMessage` is unavailable, when the last Developer failed or its leg was aborted, or when the next leg is in an unrelated part of the codebase
    - The Developer updates leg status to `in-flight`, implements to acceptance criteria, then sets it `landed`, updates the flight log including every file it touched, and signals `[LAND:leg]` — it does not commit
    - Tell the Developer to run only the tests that cover what it changed; you run the full suite
-   - State that these completion steps override any completion checklist carried in the leg file itself — legs planned under an older protocol may tell it to commit, mark the leg `completed`, or signal `[COMPLETE:leg]`
-   - Instruct the Developer that whenever it changes the leg's status, it must also perform any transition-time handling the project's `.flightops/ARTIFACTS.md` defines for that transition (default: none). State this directly — don't assume the crew file carries it.
+   - If the leg file carries its own completion checklist (an older protocol), state that these steps override it
+   - Give it the paths of the leg, the flight, and the flight log, and any action `.flightops/ARTIFACTS.md` defines for the statuses it will set. Don't assume the crew file carries these.
 
 ### 2c: Leg Transition
 
@@ -118,7 +117,7 @@ On `[LAND:leg]`, correct the draft against what the Developer actually did (devi
 After all autonomous legs are implemented. An earlier review follows steps 1 and 2 the same way, for the legs it covers:
 
 1. **Start the review and the full test suite together.** Run the suite yourself in the background, with a timeout, while a Reviewer agent (`subagent_type: "general-purpose"`) works. Wait for both results before going on
-   - Provide the "Review" prompt from the leg-execution phase file's Prompts section, and say that you are running the suite so it need not
+   - Provide the "Review" prompt from the leg-execution phase file's Prompts section, the paths of the legs and the flight log, and say that you are running the suite so it need not
    - The Reviewer evaluates the flight branch against its base — committed or not, new files included — for acceptance criteria, code quality, and whether CLAUDE.md, README, and other docs reflect any new commands, endpoints, configuration, or APIs. For work an earlier review confirmed, it only needs to check how later changes affect it
    - In addition to the crew prompt, instruct the Reviewer that new classical-only public-key cryptography (RSA, DH, ECDH/ECDSA/EdDSA) is a blocking issue unless the flight records a design decision for it — post-quantum (ML-KEM or hybrid for key exchange, ML-DSA/SLH-DSA for signatures) is the standard
    - Also tell the Reviewer that redundant tests are a finding: CI time is a cost
@@ -128,6 +127,7 @@ After all autonomous legs are implemented. An earlier review follows steps 1 and
    - Non-blocking issues alone do not start another round: fix them in the same pass or record them in the flight log
    - Re-run the full suite once after the last fix. **Max 3 cycles**, then escalate to the human
 3. **Close out the artifacts** before the final commit: set every finished leg to `completed`, set the flight to `landed`, and check the flight off in the mission artifact (sorties have none — skip). If a HAT or other interactive leg is still to come, leave the flight `in-flight` and do the flight-level updates when that leg closes out. Perform any transition-time handling `.flightops/ARTIFACTS.md` defines for each (default: none)
+   - Record the final suite run in the flight log for the debrief: the command, time per suite where the runner reports it, pass/fail/skip counts, and any flakes
 4. **Commit** all outstanding code and artifacts yourself, once the suite has passed and the review is confirmed — no agent is needed for this
 5. **Open the PR**, ready for review (as a draft only while an interactive leg remains), with the leg checklist in the body (see PR Body Format below)
 
@@ -153,7 +153,7 @@ The Flight Director (you) orchestrates according to this skill. Project crew com
 
 **Separation is mandatory.** Project crew agents run in the project and load its CLAUDE.md and conventions. The Reviewer has no knowledge of the Developer's reasoning — only the resulting changes. This provides objective review.
 
-**Model selection:** Spawn each crew agent with the model the phase file assigns to its role, passed as the spawn's `model` parameter (`haiku`, `sonnet`, or `opus`). An omitted `model` runs the agent on this session's model, usually the most expensive one available; omit it only when the phase file assigns the role no model. MC may use Opus for complex planning. Never use Opus for the Reviewer.
+**Model selection:** Spawn each crew agent with the model the phase file assigns to its role, passed as the spawn's `model` parameter (`haiku`, `sonnet`, or `opus`). An omitted `model` runs the agent on this session's model, usually the most expensive one available; omit it only when the phase file assigns the role no model. Never use Opus for the Reviewer.
 
 ## Handoff Signals
 

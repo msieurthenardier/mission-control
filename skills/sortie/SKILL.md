@@ -36,7 +36,7 @@ If any one fails, it is not a sortie. Say which criterion failed and recommend t
 
 ## Prerequisites
 
-- Project must be initialized with `/mission-control:init-project` (`.flightops/ARTIFACTS.md` must exist with sortie conventions — run `/mission-control:init-project` to apply migration 011 if missing)
+- Project must be initialized with `/mission-control:init-project`
 
 ## Invocation
 
@@ -85,11 +85,11 @@ Assign the next sortie sequence number by scanning existing sorties at the locat
 
 ### 4. Design the flight
 
-Follow the phases of `${SKILL_DIR}/../flight/SKILL.md` from Phase 1 step 4 onward, with these substitutions:
+Follow the phases of `${SKILL_DIR}/../flight/SKILL.md` from Phase 1 step 3 onward, with these substitutions:
 
 - **The charter replaces the parent mission.** Wherever the flight skill reads the mission's outcome, success criteria, or constraints, read the charter. The flight contributes to the charter's criteria, all of them.
-- **Existing flights** (Phase 1 step 4): check other open sorties and active missions for overlapping scope or dependencies instead. A dependency in either direction fails criterion 1 — raise it.
-- **Prior debriefs** (Phase 1 step 5): read recent flight debriefs across the project — sorties and missions alike — that touch this sortie's likely scope.
+- **Existing flights** (Phase 1 step 3): check other open sorties and active missions for overlapping scope or dependencies instead. A dependency in either direction fails criterion 1 — raise it.
+- **Prior debriefs** (Phase 1 step 4): read recent flight debriefs across the project — sorties and missions alike — that touch this sortie's likely scope.
 - **Artifacts**: the sortie artifact and flight log already exist from step 3; Phase 5 fills them in rather than creating new ones.
 
 - **Interview** (Phase 3): the charter conversation already took the user's open-ended input. Ask only the technical questions that are still open, in one message; if there are none, go straight to the spec.

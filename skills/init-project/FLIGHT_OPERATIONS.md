@@ -4,10 +4,7 @@
 
 ## Before You Start
 
-**Read these files in order:**
-1. `.flightops/ARTIFACTS.md` — Where and how artifacts are stored (project-specific)
-2. The **flight log** for your active flight — Ground truth for what happened
-3. The **leg artifact** you're implementing — Your acceptance criteria
+Read what your prompt names. Look up locations and formats in `.flightops/ARTIFACTS.md` for the artifacts you read or write. The flight log is the ground truth for what has happened.
 
 ---
 

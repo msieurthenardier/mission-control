@@ -38,7 +38,7 @@ If any one of these fails, it is not a squawk. Recommend `/mission-control:sorti
 
 ## Prerequisites
 
-- Project must be initialized with `/mission-control:init-project` (`.flightops/ARTIFACTS.md` must exist with a Squawk section — run `/mission-control:init-project` to apply migration 006 if missing)
+- Project must be initialized with `/mission-control:init-project`
 
 ## Invocation
 
@@ -91,7 +91,7 @@ Per the project's Git Conventions in ARTIFACTS.md, using the squawk branch schem
 
 Spawn one Developer (Task tool, `subagent_type: "general-purpose"`, working directory: the project root) with the "Implement" prompt from the leg-execution crew file, adapted to the batch. Never run concurrent Developers: they would share one working tree. In your spawn prompt, state directly — do not assume the crew file carries it:
 
-- Every squawk's report, evidence, and severity
+- Every squawk's artifact path, report, evidence, and severity
 - That it works through them one at a time, moving each to `in-progress` as it starts and performing any transition-time handling the project's ARTIFACTS.md defines for that transition (default: none)
 - That it runs each squawk's own check as it goes, and the project's test suite once at the end of the batch
 - That it must record the **corrective action** and **verification** in each squawk artifact, including the files it touched, so one squawk can be backed out alone

@@ -18,22 +18,12 @@ Perform comprehensive post-mission retrospective and methodology assessment.
 
 ### Phase 1: Context Loading
 
-1. **Verify project is initialized**
-   - Check if `.flightops/ARTIFACTS.md` exists
-   - **If missing**: STOP and tell the user to run `/mission-control:init-project` first
-   - Do not proceed without the artifact configuration
+1. **Read `.flightops/ARTIFACTS.md`** for how this project handles each artifact — its storage location, format, and any actions the project defines at create and transition time (e.g., transitioning a ticket, posting a notification). **If missing**: STOP and tell the user to run `/mission-control:init-project` first
 
-2. **Read the artifact configuration**
-   - Read `.flightops/ARTIFACTS.md` for how this project handles each artifact — its storage location, format, and any actions the project defines at create and transition time (e.g., transitioning a ticket, posting a notification)
-
-3. **Load mission documentation**
+2. **Load mission documentation**
    - Read the mission for original outcome, success criteria, and constraints
    - Read ALL flight debriefs, in one parallel batch; they already condense each flight's spec, legs, and log
    - Open a flight document or log only when its debrief is missing, thin, or contradicted
-
-4. **Load project context**
-   - Read the project's `README.md` and `CLAUDE.md` (at the root or in `.claude/`)
-   - Understand what was built during this mission
 
 ### Phase 2: Crew Debrief Interviews
 
@@ -44,10 +34,12 @@ Read `.flightops/agent-crews/mission-debrief.md` for crew definitions and prompt
 **Crew models**: spawn each crew agent with the model the crew file assigns to its role, passed as the spawn's `model` parameter (`haiku`, `sonnet`, or `opus`). An omitted `model` runs the agent on this session's model, usually the most expensive one available; omit it only when the crew file assigns the role no model.
 
 #### Architect Interview
-Spawn an Architect agent in the background, in the project context (Task tool, `subagent_type: "general-purpose"`), with the "Debrief Interview" prompt from the crew file. It does its own reading, so spawn it before you load the mission documentation in Phase 1. Tell it which flights the mission covers and to report in under 500 words, giving only findings that would change the next mission.
+**Skip this for a mission with one flight** that has its own debrief: there is nothing across flights to compare, and that debrief already includes an Architect review.
+
+Spawn an Architect agent in the background, in the project context (Task tool, `subagent_type: "general-purpose"`), with the "Debrief Interview" prompt from the crew file. It does its own reading, so spawn it before you load the mission documentation in Phase 1. Give it the mission and flight debrief paths, and tell it to report in under 500 words, giving only findings that would change the next mission.
 
 #### Human Interview
-While the Architect runs, ask the human at most 5 questions, in one message, about things the documents cannot answer: specific anomalies or decisions in the logs, what coordinating the mission was like, what they would do differently, and where agents needed correcting. Ask about concrete events from this mission, not in the abstract. One round only, unless an answer contradicts the record.
+While the Architect (if any) runs, ask the human at most 5 questions, in one message, about things the documents cannot answer: specific anomalies or decisions in the logs, what coordinating the mission was like, what they would do differently, and where agents needed correcting. Ask about concrete events from this mission, not in the abstract. One round only, unless an answer contradicts the record.
 
 ### Phases 3-6: Assess the Mission
 
@@ -78,7 +70,7 @@ For each methodology observation, record what the methodology did, what was expe
 
 These restate observations the flight debriefs already hold; they do not add to them. Say which flights each one came from, so a later sweep reading both artifacts counts the occurrence once rather than twice.
 
-**This phase records; it does not report.** Nothing here is sent anywhere. A single mission is too small a sample to tell a methodology defect from an awkward stretch, and reporting at mission cadence is what floods a tracker with events. The operator runs `/mission-control:service-report` when *they* choose — typically after several missions — and it sweeps every debrief in the project looking for observations that turned out to be patterns. What Phase 7 owes that sweep is a well-recorded observation, not a decision.
+**Record; do not report.** Nothing here is sent anywhere. The operator runs `/mission-control:service-report` when they choose, and it sweeps every debrief for patterns.
 
 ### Phase 8: Generate Debrief
 

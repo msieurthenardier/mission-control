@@ -296,20 +296,20 @@ No crew file is needed: sorties reuse the existing `flight-design.md`, `leg-exec
 
 Migration 008 moved leg execution to the flight-end review and commit but only rewrote the crew file. The old protocol has a second carrier: projects initialized before the skill/ARTIFACTS.md boundary split still have a per-leg completion checklist in the Leg format of `.flightops/ARTIFACTS.md` — mark the leg `completed`, check it off in `flight.md`, land the flight and check it off in `mission.md` on the final leg, commit, signal `[COMPLETE:leg]`. `/mission-control:flight` copies that format into every new leg, and the Developer reads the leg, so each leg hands the Developer instructions that contradict its prompt: commit one leg on its own, emit a signal the Flight Director is not waiting for, and set statuses the flight-end review exists to gate.
 
-The current template replaces the checklist with a one-line note that completion steps are protocol. The protocol itself lives in `FLIGHT_OPERATIONS.md`, which re-syncs, so it cannot drift again. Like 008, this is a migration rather than informational drift because signals and the commit cadence are methodology, not project customization.
+The current template has no checklist. The protocol lives in `FLIGHT_OPERATIONS.md`, which re-syncs, so it cannot drift again. Like 008, this is a migration rather than informational drift because signals and the commit cadence are methodology, not project customization.
 
 **Detected by** `check-drift.sh` → `migration-pending:012`, when `ARTIFACTS.md` names the retired `[COMPLETE:leg]` signal. Apply after 001–011. Apply between flights: a flight already in progress under the old checklist should land first.
 
 **Actions:**
 
-1. In `.flightops/ARTIFACTS.md`, find the leg completion checklist in the Leg format — the one that names `[COMPLETE:leg]` — and replace it with the current template's note from `${SKILL_DIR}/templates/ARTIFACTS-files.md`: completion steps (status transitions, flight-log update, checking off in the parent flight, commit) are Flight Control protocol, driven by the execution workflow, and are not repeated in the leg. Keep the project's heading for it if it has one.
+1. In `.flightops/ARTIFACTS.md`, find the leg completion checklist in the Leg format — the one that names `[COMPLETE:leg]` — and delete it. Completion steps are Flight Control protocol, driven by the execution workflow.
    - Do not rewrite the checklist to match the new protocol: a copy in a file that never re-syncs is what drifted.
    - If the project added its own items to the checklist, show them to the operator and keep any that are project convention rather than protocol.
 
-2. Find leg artifacts (per `ARTIFACTS.md`) whose status is `planning` or `ready` and that carry the old checklist — they will be executed under the new protocol. List them for the operator and, on confirmation, make the same replacement in each. Leave legs at `in-flight` or later alone: they are records of flights run under the old protocol.
+2. Find leg artifacts (per `ARTIFACTS.md`) whose status is `planning` or `ready` and that carry the old checklist — they will be executed under the new protocol. List them for the operator and, on confirmation, delete it from each. Leave legs at `in-flight` or later alone: they are records of flights run under the old protocol.
 
 **User message:**
-> Replacing the leg completion checklist in `.flightops/ARTIFACTS.md` with a pointer to the protocol in `FLIGHT_OPERATIONS.md`. The old checklist told the Developer to commit each leg and signal `[COMPLETE:leg]`, which contradicts the flight-end review and commit. Legs not yet started get the same change with your confirmation; legs already flown are left as they are.
+> Removing the leg completion checklist from `.flightops/ARTIFACTS.md`; the protocol is in `FLIGHT_OPERATIONS.md`. The old checklist told the Developer to commit each leg and signal `[COMPLETE:leg]`, which contradicts the flight-end review and commit. Legs not yet started get the same change with your confirmation; legs already flown are left as they are.
 
 ---
 
@@ -397,11 +397,27 @@ Version 2.0 trims the formats in `ARTIFACTS.md` that made agents write the same 
 
 ---
 
+### 017 — Stop agents reading every methodology file first
+
+The Flight Operations section of `CLAUDE.md` told every reader to open all of `.flightops/` before any work. Spawned agents load `CLAUDE.md` too, so each one read the whole `ARTIFACTS.md` and a crew file whose prompt it had already been given. The current section says to read what the skill or prompt names.
+
+**Detected by** `check-drift.sh` → `migration-pending:017`, when the Flight Operations section still has the "read these files in order" list. Apply after 001–016. Never pending alongside 007, which installs the current snippet itself.
+
+**Actions:**
+
+1. In the `CLAUDE.md` that carries the Flight Operations section (at the root or in `.claude/`; both if both have it), replace the reading list and its introduction with the **What to read** paragraph from init-project's Step 7 snippet. Leave the rest of the section as it is.
+2. If the project added its own entries to the list, keep them below the paragraph, saying when each is worth reading.
+
+**User message:**
+> Replacing the reading list in CLAUDE.md's Flight Operations section: agents now read only what their skill or prompt names, instead of every methodology file. Anything you added to the list is kept.
+
+---
+
 ## Adding Future Migrations
 
 To add a new migration:
 
-1. Assign the next sequential ID (e.g., `017`)
+1. Assign the next sequential ID (e.g., `018`)
 2. Add its detection to `check-drift.sh` — emit `migration-pending:{id}` when the migration is needed, and nothing once it's been applied (idempotent)
 3. Document it here: rationale, the **Actions** to perform (prefer `mv` over copy-and-delete to preserve file contents and git history), and a short **User message**
 4. Note ordering if it depends on an earlier migration having run

@@ -95,21 +95,22 @@ Why this mission matters now. Background information.
 - [ ] Criterion 3
 
 ## Stakeholders
-Who cares about this outcome and why.
+*(omit if none)* Who cares about this outcome and why.
 
 ## Constraints
 Non-negotiable boundaries.
 
 ## Environment Requirements
+*(omit if none)*
 - Development environment (devcontainer, local toolchain, cloud IDE)
 - Runtime requirements (GUI, audio hardware, network access)
 - Special tooling (Docker, specific CLI versions)
 
 ## Open Questions
-Unknowns that need resolution during execution.
+*(omit if none)* Unknowns that need resolution during execution.
 
 ## Known Issues
-Emergent blockers and issues discovered during execution. Add items here as flights surface problems that affect the broader mission — things not anticipated during planning but visible at the mission level.
+*(omit if none)* Emergent blockers and issues discovered during execution. Add items here as flights surface problems that affect the broader mission — things not anticipated during planning but visible at the mission level.
 
 - [ ] {Issue description} — discovered in Flight {N}, affects {scope}
 
@@ -217,11 +218,6 @@ Only what the implementing agent cannot get from the code: the flight design dec
 
 ## Implementation Guidance
 Non-obvious constraints, edge cases, and code citations. Leave routine steps to the implementer.
-
----
-
-## Post-Completion
-Completion steps — status transitions, flight-log update, checking off in the parent flight, and commit — are Flight Control protocol, driven by the execution workflow. Not repeated here.
 ```
 
 ---
@@ -411,6 +407,9 @@ fixed upstream.
 **Verified**: {how the acceptance criteria were confirmed}
 
 ---
+
+## Final Test Run
+{Command, time per suite, pass/fail/skip counts, and any flakes; the debrief reuses these}
 
 *Add the sections below only when there is something to record.*
 

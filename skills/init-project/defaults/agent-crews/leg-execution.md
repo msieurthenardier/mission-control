@@ -69,7 +69,7 @@ The Flight Director substitutes these variables in prompts at runtime:
 | `{project-slug}` | Project identifier — the repository directory name, or the name from the git remote | All prompts |
 | `{flight-number}` | Current flight number | All prompts |
 | `{leg-number}` | Current leg number | review-leg-design, implement |
-| `{leg-artifact-path}` | Path to the leg artifact file | review-leg-design |
+| `{leg-artifact-path}` | Path to the leg artifact file | review-leg-design, implement |
 | `{reviewer-issues}` | Full text of reviewer feedback (dynamic) | fix-review-issues |
 
 ## Prompts
@@ -104,7 +104,8 @@ flight: {flight-number}
 leg: {leg-number}
 action: implement
 
-Read leg artifact. Update leg status to in-flight. Implement to acceptance criteria.
+Read the leg artifact at {leg-artifact-path}. Update leg status to in-flight.
+Implement to acceptance criteria.
 Run the tests that cover your changes, with a timeout so a hang fails fast.
 Update CLAUDE.md, README, and other project docs the change affects. Record outcomes,
 deviations, and how you verified each criterion in the flight log. When done, update

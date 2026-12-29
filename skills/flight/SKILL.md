@@ -20,15 +20,13 @@ Create a technical flight spec from a mission.
 
 Read these in parallel once ARTIFACTS.md has given you the locations.
 
-1. **Verify project is initialized** — if `.flightops/ARTIFACTS.md` is missing, STOP and tell the user to run `/mission-control:init-project` first
+1. **Read `.flightops/ARTIFACTS.md`** for how this project handles each artifact: its storage location, format, and any actions the project defines at create and transition time (e.g., transitioning a ticket, posting a notification). **If missing**: STOP and tell the user to run `/mission-control:init-project` first
 
-2. **Read the artifact configuration** — `.flightops/ARTIFACTS.md` says how this project handles each artifact: its storage location, format, and any actions the project defines at create and transition time (e.g., transitioning a ticket, posting a notification)
+2. **Read the parent mission** (for a sortie, its charter) — its outcome, its constraints, and which success criteria this flight addresses
 
-3. **Read the parent mission** (for a sortie, its charter) — its outcome, its constraints, and which success criteria this flight addresses
+3. **Check existing flights** — their status and any dependencies
 
-4. **Check existing flights** — their status and any dependencies
-
-5. **Check recent flight debriefs** — this mission's, plus any others that mention the area this flight touches (search for it rather than reading them all). Carry forward slow or flaky suites, persistent failures, growing skip lists, and unresolved concerns in this flight's likely scope
+4. **Check recent flight debriefs** — this mission's, plus any others that mention the area this flight touches (search for it rather than reading them all). Carry forward slow or flaky suites, persistent failures, growing skip lists, and unresolved concerns in this flight's likely scope
 
 ### Phase 1b: Upstream Reconnaissance
 
@@ -64,7 +62,7 @@ Persist the flight artifact following the conventions `.flightops/ARTIFACTS.md` 
 
 Also create the flight log artifact (empty, ready for execution notes), likewise per its ARTIFACTS.md conventions.
 
-**Verification approach — consider behavior tests.** If the flight's acceptance criteria need real-environment observation that unit/integration tests can't cover (UI flows, multi-component interactions, AI agent behavior), author one or more **behavior test** specs inline as part of this phase — draft them now, before legs are locked, so the apparatus choice and key observable shape the leg breakdown rather than being retrofitted. At minimum a draft fixes the key observable and a rough step count; the apparatus choice is a Design Decision (see Phase 4). A behavior test is a Zephyr-style Action | Expected Result table run via `/mission-control:behavior-test {slug}` with two live agents (Executor + Validator) using the Witnessed pattern. Write the spec to the configured behavior-test directory (per ARTIFACTS.md; default `tests/behavior/{slug}.md`); reference the slug in the flight's Verification section. See `${SKILL_DIR}/../behavior-test/AUTHORING.md` for the authoring guide (when to use, interview shape, spec format, common pitfalls). Don't author them speculatively — only when the verification cost is justified by the value of real-environment observation.
+**Behavior tests.** If an acceptance criterion needs real-environment observation that unit and integration tests can't cover (UI flows, multi-component interactions, AI agent behavior), draft a **behavior test** spec now, before legs are locked, following `${SKILL_DIR}/../behavior-test/AUTHORING.md`. Reference its slug in the flight's Verification section. Don't author one speculatively.
 
 ### Phase 5b: Design Review
 
@@ -78,7 +76,6 @@ Read `.flightops/agent-crews/flight-design.md` for crew definitions and prompts 
 
 1. **Spawn an Architect agent** in the project context (Task tool, `subagent_type: "general-purpose"`)
    - Provide the "Review Flight Design" prompt from the flight-design phase file's Prompts section
-   - The Architect reads the flight spec and cross-references design decisions, prerequisites, technical approach, and leg breakdown against actual codebase state and architecture best practices
    - In addition to the crew prompt, instruct the Architect: if the flight introduces or changes cryptography (key exchange, signatures, certificates, TLS, token signing), the design must choose post-quantum algorithms (ML-KEM or hybrid for key exchange, ML-DSA/SLH-DSA for signatures, TLS 1.3), or record a design decision explaining why none is available yet and how it will be upgraded
    - The Architect provides a structured assessment: approve, approve with changes, or needs rework
 2. **Incorporate feedback** — update the flight artifact to address issues raised
@@ -131,21 +128,10 @@ Break flights into legs based on decision and risk boundaries, not effort:
 
 ### Pre-Flight Rigor
 
-- Open questions MUST be resolved before execution
-- Design decisions MUST be documented with rationale
-- Prerequisites MUST be verified, not assumed
+- Before the flight is `ready`, open questions are resolved and prerequisites verified, not assumed
 - **Environment conflicts**: Flights introducing network services (ports, databases, containers) must check for conflicts with existing services on the developer's machine during planning. Ask: "What else is running that could conflict?"
 - **Behavior-test execution prerequisites**: When a flight names a behavior test as an acceptance gate, record as a prerequisite — verified at planning — the apparatus-audited environment (running instance, live browser/MCP, fixtures). Probe the apparatus before the flight lands.
 
-### Adaptive Planning
+### Changes in Flight
 
-- Flights can be modified during `planning` state
-- Once `in-flight`, flights may still be modified (e.g., changing planned legs) as long as the flight log captures the change and rationale
-- New legs can be added if scope grows
-
-## Output
-
-Persist the following artifacts per the conventions `.flightops/ARTIFACTS.md` defines for each:
-
-1. **Flight spec** — The flight plan
-2. **Flight log** — Empty, ready for execution notes
+Once `in-flight`, a flight may still be modified (e.g., changing planned legs) as long as the flight log captures the change and rationale.

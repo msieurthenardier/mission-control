@@ -23,7 +23,7 @@ Then load the rest in one parallel batch:
 - **Squawks** that are open, in-progress, or deferred. A long tail of stale deferrals is itself a finding.
 - **The most recently completed mission**, its debrief, and its flight debriefs.
 - **Sorties completed since the last maintenance report**, and their flight debriefs; a sortie has no mission debrief, so this is the only record of the debt it left. When sorties are the whole trigger, they replace the mission context.
-- **Project stack and shape**: `README.md`, `CLAUDE.md` (at the root or in `.claude/`), package files, module boundaries, and a rough source file count.
+- **Project stack and shape**: `README.md`, package files, module boundaries, and a rough source file count.
 
 Everything carried over from these is **known debt**: report a matching finding as "previously identified in {source}", not as a new discovery.
 
@@ -126,7 +126,7 @@ Scan existing missions (at the location `.flightops/ARTIFACTS.md` defines) to de
 - **Context**: Link to the maintenance report created in Phase 7 (at its ARTIFACTS.md location)
 - **Success Criteria**: One criterion per selected finding
 - **Flights**: List the flights from step 8b
-- Populate all standard mission sections. Mark sections with no relevant content as "N/A" (e.g., Open Questions, Stakeholders).
+- Leave out sections with nothing to say.
 
 #### 8b. Flights
 
@@ -137,7 +137,7 @@ Create each flight, spec plus an empty flight log, following the flight conventi
 - **Status**: `ready`. Maintenance flights skip the Pre-Flight phase because concrete fixes leave no open design decisions.
 - **Mission**: link back to the maintenance mission.
 - **Technical Approach**: per finding, the evidence and recommended fix, enough for `/mission-control:agentic-workflow` to design legs. Related findings share a leg; split only where a decision or a hard-to-reverse step needs its own checkpoint.
-- Keep other sections to a line, or "N/A".
+- Keep other sections to a line, or leave them out.
 
 #### 8c. Update Report Backlink
 

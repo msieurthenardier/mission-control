@@ -23,7 +23,7 @@ Two concepts the spec is built on:
 
 **The testability discipline** (Popper applied to behavior tests): every Expected Result must reference at least one observable. If you can't write a measurable Expected Result, the system isn't observable at this layer — find a coarser surface or wire instrumentation. A spec row that says "the user feels confident" is not testable; a row that says "the success banner is in the DOM" is.
 
-If the operator stalls when asked "what's the observable for that expected result?", the spec isn't ready. That's the load-bearing question of authoring.
+If you can't name the observable behind an Expected Result, the spec isn't ready.
 
 ## Rendered State, Not Internal State
 
@@ -37,8 +37,6 @@ Concretely:
 The same hazard exists in non-browser frames in milder form: shell `echo` may write to a closed FD; an HTTP endpoint may return 200 with an empty body; a file may exist but be unreadable. Observe what would be perceived, not what would be queried.
 
 **For specs**: write Expected Results in user-perceivable terms ("the toggle is visible and unchecked", "the success banner appears", "the chart shows three bars"). Do not write Expected Results that reference DOM internals (`#cf-toggle.checked === true`, `[data-foo=bar] is present`). Channel coupling at the Expected Result level is the same pitfall as channel coupling at the Action level (see "Channel coupling in Actions" in Common Pitfalls).
-
-
 
 ## Same Observable Taxonomy — The Frame Discipline
 
@@ -125,7 +123,7 @@ Use `warm` only when the spec depends on prior-run state (session-restore from `
 
 "What does this test NOT verify? What other tests cover those areas?"
 
-This prevents the spec from drifting to "the test that checks everything." If the operator can't name what's out of scope, push back — every test has boundaries; making them explicit saves later re-litigation.
+This prevents the spec from drifting to "the test that checks everything." Every test has boundaries; making them explicit saves later re-litigation.
 
 ### 7. Variants (optional)
 
@@ -139,13 +137,15 @@ Write the spec to the project's behavior-test directory (per `.flightops/ARTIFAC
 
 If the spec path already exists, ask: overwrite, version-suffix (`<slug>-v2`), or abort. The operator decides.
 
+Reference the slug in the parent artifact's acceptance criteria. Don't run the test while authoring it; run it when the system is ready to be tested.
+
 ## Spec Format (Authoritative Reference)
 
 Use the "Behavior Test — Spec" section of `.flightops/ARTIFACTS.md`, which has the full skeleton and row conventions.
 
 ## Common Authoring Pitfalls
 
-**Under-spec'd Expected Results.** "The page looks right" is not observable. Force the operator to bind the claim to something a Validator can measure: "the page contains the text 'Welcome, {username}'", "the page's `<h1>` element has text matching `/Welcome/`", etc.
+**Under-spec'd Expected Results.** "The page looks right" is not observable. Bind the claim to something a Validator can measure: "the page contains the text 'Welcome, {username}'", "the page's `<h1>` element has text matching `/Welcome/`", etc.
 
 **Over-bundled rows.** A row that says "click through the entire signup flow and verify everything works" hides too much. If the verification fails, the Validator can't tell which step actually broke. Split into one row per logical checkpoint.
 
@@ -155,7 +155,7 @@ Use the "Behavior Test — Spec" section of `.flightops/ARTIFACTS.md`, which has
 
 **Assumptions in Preconditions that aren't actually checked.** "The database is clean" is a precondition. If the operator can't actually verify it (no UI, no API endpoint), either add a step to make it observable or replace with a more concrete precondition ("the operator ran `./scripts/reset-db.sh` within the last 60 seconds").
 
-**Channel coupling in Actions.** Writing "execute `document.querySelector('[data-toggle]').click()`" couples the Action to a specific browser-automation API. Write "click the toggle" instead; the Executor figures out which apparatus performs the click. The spec stays apparatus-agnostic; the operator can read it; future Executors with different MCPs still understand it. The same rule applies to Expected Results — write "the toggle is checked", not "`#toggle.checked === true`".
+**Channel coupling in Actions.** Writing "execute `document.querySelector('[data-toggle]').click()`" couples the Action to a specific browser-automation API. Write "click the toggle" instead; the Executor figures out which apparatus performs the click. The same rule applies to Expected Results.
 
 **Unaudited apparatus premises.** A spec that names concrete apparatus mechanics ("call X via tool Y", "the response is shaped Z", "identity A can perform op B") is making empirical claims about the system under test — and a wrong one burns an expensive multi-agent live run at its first step. Before a new spec's FIRST run, trace every such premise against the actual code yourself (authorization tiers on each tool, exact return shapes, where auth is enforced relative to routing). Treat the spec as a design artifact: premise-audit it the way a leg spec gets design-reviewed. Corrections to a `draft` spec before its first pass are authoring, not drift.
 
@@ -171,12 +171,3 @@ Behavior-test specs evolve with the system. When a test fails after a deliberate
 - **System didn't change; spec found a real regression** — leave the spec; fix the system.
 
 Old run logs survive after spec edits; they capture the system's behavior at that timestamp. The spec captures the current contract. Both are useful — operators reading the history can see "we expected X, then changed to expect Y, then regressed."
-
-## Filing the Spec Inline
-
-When you write the spec during a planning conversation, treat it as a code artifact:
-
-1. Use the `Write` tool to create the spec file at the right path (per ARTIFACTS.md).
-2. Commit it with the rest of the planning artifacts in the same commit (or note it as a follow-up commit if the planning artifacts are batched separately).
-3. Reference the spec slug in the parent artifact's acceptance criteria — e.g., a leg artifact may say "Run `/mission-control:behavior-test <slug>` to verify acceptance".
-4. Don't run the test as part of authoring. Authoring produces the spec; running is a separate operation (the run skill spawns the live-agent crew, which is heavyweight). Run when the system is ready to be tested, not during planning.

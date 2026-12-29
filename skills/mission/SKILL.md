@@ -41,7 +41,7 @@ Read `.flightops/agent-crews/mission-design.md` for crew definitions and prompts
 
 **Crew models**: spawn each crew agent with the model the crew file assigns to its role, passed as the spawn's `model` parameter (`haiku`, `sonnet`, or `opus`). An omitted `model` runs the agent on this session's model, usually the most expensive one available; omit it only when the crew file assigns the role no model.
 
-Spawn an **Architect agent** in the background, in the project context (Agent tool, `subagent_type: "general-purpose"`), with the "Validate Mission" prompt from the mission-design phase file's Prompts section. Move to Phase 5 without waiting for it.
+Spawn an **Architect agent** in the background, in the project context (Agent tool, `subagent_type: "general-purpose"`), with the "Validate Mission" prompt from the mission-design phase file's Prompts section and the mission artifact's path. Move to Phase 5 without waiting for it.
 
 ### Phase 5: Iterate
 

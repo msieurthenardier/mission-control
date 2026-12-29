@@ -1,30 +1,18 @@
 ---
 name: behavior-test
-description: Run a behavior test — spawn two live agents (an Executor that performs each step's actions and a Validator that judges each step's expected results), drive them through the spec's step table communicating mid-test so failures surface immediately, then write a run log with evidence. Tests are specs that follow the Witnessed pattern: every action is judged by an independent agent. Verifies system properties through observables (UI state, HTTP responses, shell output, filesystem state) measured via whichever apparatus (MCP, tool) is registered. Invocation: `/mission-control:behavior-test <slug>` to run a test by slug. Specs are authored inline during flight/leg/mission planning — see `AUTHORING.md` sibling file for the authoring guide. Spec format lives in the project's `.flightops/ARTIFACTS.md`.
+description: Run a behavior test by slug — an Executor agent performs each step, an independent Validator judges it, and a run log is written with evidence. For acceptance criteria that need the running system (UI flows, live APIs, multi-component or AI-agent behavior). Specs are authored inline during planning; see `AUTHORING.md` in this skill's directory.
 ---
 
 # Behavior Test — Run
 
-This skill **runs** behavior tests. Specs are authored inline during planning conversations (flight, leg, mission, debrief, maintenance) — see [`AUTHORING.md`](./AUTHORING.md) for the authoring guide, which planning skills consult on demand. This skill is purely about execution.
+This skill **runs** behavior tests. Specs are authored during planning; see [`AUTHORING.md`](./AUTHORING.md).
 
-## Concept (brief)
+A spec is a table of **Action | Expected Result** steps. You are the Orchestrator: you drive two live agents through it, one checkpoint (a step with an Expected Result) at a time.
 
-A behavior test is a structured acceptance test for AI-driven systems that needs verification against the real world. The spec is a two-column **Action | Expected Result** table (Zephyr-style) — human-readable, human-performable. The skill runs it with two live agents:
+- **Executor** — performs each step's Actions and reports raw observed state. Makes no judgments.
+- **Validator** — judges each step's Expected Results against that state: PASS / FAIL / INCONCLUSIVE.
 
-- **Executor** — performs each step's Actions when sent one. Reports raw observed state. Makes no judgments.
-- **Validator** — judges each step's Expected Results against the Executor's raw state. Renders PASS / FAIL / INCONCLUSIVE per step.
-
-The Orchestrator (you, loading this skill) drives the cursor, which advances by checkpoint (a step with an Expected Result). Both agents stay alive across the whole test (see Execution Modes for the fallback).
-
-The verification model is called the **Witnessed** pattern: every action is judged by an independent agent. The agent that did the work is never the same agent that decides whether the work was correct.
-
-For the conceptual background (observable + apparatus, testability discipline, Witnessed pattern origin), see `AUTHORING.md`.
-
-## When This Skill Runs
-
-- The operator says "run the X behavior test" or `/mission-control:behavior-test <slug>`.
-- A flight has reached a HAT-style leg whose acceptance criterion is a behavior-test spec.
-- CI / scheduled execution needs the test for a regression gate (future — not yet implemented in this skill).
+This is the **Witnessed** pattern: the agent that did the work never decides whether it was correct.
 
 ## Prerequisites
 
@@ -56,7 +44,7 @@ The argument is the spec's slug (no path, no extension). The skill resolves the 
 
 1. Read `.flightops/ARTIFACTS.md` to resolve the behavior-test directory.
 2. Read the spec at `{resolved-dir}/<slug>.md`. If missing → STOP with instruction to author one inline (see AUTHORING.md) before running.
-3. Validate spec shape — required sections: Intent, Preconditions, Observables Required, Steps table, Out of Scope. If any is missing or empty → STOP with a clear error.
+3. Check the spec can be run: steps with Actions and Expected Results, preconditions, and the observables it needs. STOP only if the steps are missing or unusable; note any other gap in the run log.
 4. Check every precondition you can observe yourself (URL responds, file exists, session is logged in) in one parallel batch. Ask the operator, in a single message, only about ones that fail or cannot be observed. If all hold, proceed without asking.
 5. **Resolve cache mode.** Default is `cold`. If the spec has a top-level `**Cache:** warm` line, mode is `warm`. Pass the resolved mode to the Executor: Initial prompt. Record the mode in the run log's Orchestrator Notes.
 6. Compute run timestamp `YYYY-MM-DD-HH-MM-SS` (UTC).
@@ -133,13 +121,7 @@ behavior-test run: <slug> @ <timestamp>
   Run log:  <run-log-path>
 ```
 
-If any checkpoint failed or was inconclusive, ask the operator: re-run, fix system + re-run, update spec (which loops back to inline authoring during the active conversation), or mark known issue.
-
----
-
-## Spec Format
-
-The canonical spec format lives in `.flightops/ARTIFACTS.md` under the "Behavior Test — Spec" section — ARTIFACTS.md is authoritative; this skill validates each spec's shape against it at run time (Phase 1, step 4). For authoring guidance (interview shape, row conventions, common pitfalls), see [`AUTHORING.md`](./AUTHORING.md).
+If a flight invoked this run, return the result to that workflow without asking. Otherwise, if any checkpoint failed or was inconclusive, ask the operator: re-run, fix system + re-run, update spec (which loops back to inline authoring during the active conversation), or mark known issue.
 
 ---
 
@@ -148,8 +130,6 @@ The canonical spec format lives in `.flightops/ARTIFACTS.md` under the "Behavior
 The format is the "Behavior Test — Run Log" section of `.flightops/ARTIFACTS.md`. Run status is `pass`, `fail`, `partial`, or `aborted`; checkpoint results are PASS, FAIL, INCONCLUSIVE, or SKIPPED. Add a header line giving the evidence path and saying it is local-only and not committed. Do not log routine decisions; note only the mode, cache mode, model overrides, re-runs, halts, re-spawns, and operator interventions.
 
 ---
-
-
 
 ## Evidence Handling
 

@@ -15,7 +15,7 @@ both the human and a project-side Architect to capture strategic technical persp
 
 ## Interaction Protocol
 
-1. Flight Director spawns **Architect** in the background to review system evolution across all flights
+1. Flight Director spawns **Architect** in the background to review system evolution across all flights (skipped for a single-flight mission)
 2. While it runs, Flight Director reads the mission documents and asks the human one short set of questions
 3. Flight Director synthesizes all input into the mission debrief artifact
 
