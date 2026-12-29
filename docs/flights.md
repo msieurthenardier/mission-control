@@ -46,24 +46,12 @@ Choices made and their rationale.
 ### Prerequisites
 What must be true before execution begins.
 
-### Pre-Flight Checklist
-- [ ] Questions resolved
-- [ ] Design decisions documented
-- [ ] Prerequisites verified
-- [ ] Legs defined
-
 ---
 
 ## In-Flight
 
 ### Technical Approach
 How the objective will be achieved.
-
-### Checkpoints
-Key milestones during execution.
-
-### Adaptation Criteria
-When to deviate from plan.
 
 ### Legs
 Links to implementation legs.
@@ -72,17 +60,8 @@ Links to implementation legs.
 
 ## Post-Flight
 
-### Completion Checklist
-- [ ] All legs completed
-- [ ] Integration verified
-- [ ] Tests passing
-- [ ] Documentation updated
-
 ### Verification
 How to confirm the flight achieved its objective.
-
-### Retrospective Notes
-What was learned during this flight.
 ```
 
 ## Pre-Flight Phase
@@ -141,48 +120,7 @@ List conditions required for execution:
 
 Prerequisites are external dependencies. If they're not met, the flight can't begin safely.
 
-### Pre-Flight Checklist
-
-The gate check before execution:
-
-```markdown
-### Pre-Flight Checklist
-- [ ] All open questions resolved
-- [ ] Design decisions documented with rationale
-- [ ] Prerequisites verified
-- [ ] Legs defined with acceptance criteria
-- [ ] Scope is one coherent decision and risk cluster
-```
-
-When all items are checked, the flight moves from `planning` to `ready`.
-
-## Flight Briefing
-
-Before execution begins, create a **flight briefing** to align the crew:
-
-```markdown
-# Flight Briefing: {Title}
-
-## Mission Context
-How this flight contributes to the mission.
-
-## Objective
-What this flight will accomplish.
-
-## Key Decisions
-Critical design decisions the crew should know.
-
-## Risks
-Known risks and mitigation strategies.
-
-## Legs Overview
-Summary of legs with complexity notes.
-
-## Success Criteria
-How we'll know the flight succeeded.
-```
-
-The briefing is created when the flight moves to `ready` status.
+A flight moves from `planning` to `ready` once its open questions are resolved, its design decisions are recorded with their rationale, its prerequisites are verified, its legs are listed, and you have approved the spec.
 
 ## In-Flight Phase
 
@@ -203,40 +141,6 @@ Document *how* the objective will be achieved:
 ```
 
 This bridges design decisions to concrete implementation without being leg-level specific.
-
-### Checkpoints
-
-Define milestones for progress tracking:
-
-```markdown
-### Checkpoints
-- [ ] User registration working end-to-end
-- [ ] Login returning valid tokens
-- [ ] Protected routes rejecting invalid tokens
-- [ ] Password reset emails sending
-```
-
-Checkpoints help identify if a flight is on track or needs intervention.
-
-### Adaptation Criteria
-
-When should the plan change?
-
-```markdown
-### Adaptation Criteria
-
-**Divert if**:
-- Security vulnerability discovered in approach
-- External API changes break integration
-- Performance testing reveals blocking issues
-
-**Acceptable variations**:
-- Minor API changes for developer experience
-- Additional validation rules
-- Extended error handling
-```
-
-Explicit adaptation criteria prevent both rigid adherence to bad plans and unnecessary scope creep.
 
 ### Legs
 
@@ -267,19 +171,6 @@ The flight log is essential for:
 
 Post-flight is verification and learning. Implementation is complete; now confirm success.
 
-### Completion Checklist
-
-Verify all work is finished:
-
-```markdown
-### Completion Checklist
-- [ ] All legs marked completed
-- [ ] Code merged to main branch
-- [ ] Integration tests passing
-- [ ] Documentation updated
-- [ ] No blocking issues remaining
-```
-
 ### Verification
 
 How to confirm the flight succeeded:
@@ -298,25 +189,7 @@ How to confirm the flight succeeded:
 - `npm run test:e2e` auth flows pass
 ```
 
-### Retrospective Notes
-
-Capture learnings for future flights:
-
-```markdown
-### Retrospective Notes
-
-**What went well**:
-- JWT library well-documented
-- Security review caught edge case early
-
-**What could improve**:
-- Underestimated password reset complexity
-- Should have spiked OAuth earlier
-
-**For next time**:
-- Include OAuth research in pre-flight
-- Add explicit leg for error handling
-```
+Lessons learned go in the [flight debrief](#flight-debrief).
 
 ## Flight Lifecycle
 
@@ -334,10 +207,10 @@ planning ──► ready ──► in-flight ──► landed ──► complete
 Pre-flight phase. Questions being resolved, design decisions being made.
 
 **ready**
-Pre-flight checklist complete. All prerequisites met. Ready to execute.
+Questions resolved, prerequisites met, and the spec approved. Ready to execute.
 
 **in-flight**
-Legs actively being executed. Checkpoints being reached. Flights may be modified during this phase (e.g., changing planned legs) as long as the flight log captures the change and rationale.
+Legs actively being executed. Flights may be modified during this phase (e.g., changing planned legs) as long as the flight log captures the change and rationale.
 
 **landed**
 All legs complete. Verification passed. Flight achieved its objective. Ready for debrief.
@@ -361,7 +234,7 @@ Flights can be modified while `in-flight` — for example, when planned legs nee
 
 | From | To | Trigger |
 |------|----|---------|
-| planning | ready | Pre-flight checklist complete |
+| planning | ready | Spec approved, prerequisites verified |
 | ready | in-flight | First leg begins |
 | in-flight | landed | All legs complete |
 | in-flight | aborted | Flight cancelled, changes rolled back |
@@ -419,13 +292,13 @@ Flights should guide, not constrain. Leave room for:
 - Better approaches found during execution
 - Minor adjustments that don't affect outcomes
 
-### Ignoring Adaptation Criteria
+### Ignoring Reality
 
-When circumstances change, adapt the plan. Flights that ignore reality become fiction. Use adaptation criteria to decide when to divert.
+When circumstances change, adapt the plan. Flights that ignore reality become fiction.
 
 ### Skipping Post-Flight
 
-Post-flight isn't bureaucracy—it's learning. Retrospective notes prevent repeating mistakes. Verification confirms the flight actually succeeded.
+Post-flight isn't bureaucracy—it's learning. The debrief prevents repeating mistakes. Verification confirms the flight actually succeeded.
 
 ## Flight Debrief
 

@@ -86,12 +86,16 @@ latest_version() {
   repo="${repo%.git}"
   [[ -n "$repo" ]] || return
   url="https://raw.githubusercontent.com/$repo/HEAD/.claude-plugin/plugin.json"
-  latest="$(curl -fsSL --max-time 4 "$url" 2>/dev/null | json_field version)"
-  # Cache failures too, so an offline machine doesn't wait on every session start
-  if mkdir -p "$CACHE_DIR" 2>/dev/null; then
-    printf '%s\n%s\n' "$now" "$latest" >"$CACHE_FILE.$$" && mv -f "$CACHE_FILE.$$" "$CACHE_FILE"
-  fi
-  printf '%s' "$latest"
+  # Answer from the last known version and refresh in the background, so session
+  # start never waits on the network. A new version is announced from the next
+  # session. A failed fetch keeps the last known version and is cached too.
+  printf '%s' "${cached:-}"
+  (
+    latest="$(curl -fsSL --max-time 4 "$url" 2>/dev/null | json_field version)"
+    mkdir -p "$CACHE_DIR" &&
+      printf '%s\n%s\n' "$now" "${latest:-${cached:-}}" >"$CACHE_FILE.$$" &&
+      mv -f "$CACHE_FILE.$$" "$CACHE_FILE"
+  ) </dev/null >/dev/null 2>&1 &
 }
 
 messages=()
@@ -120,7 +124,7 @@ parts=()
 if [[ ${#parts[@]} -gt 0 ]]; then
   detail="$(printf '%s; ' "${parts[@]}")"
   detail="${detail%; }"
-  messages+=("Flight Control: this project is behind the installed mission-control plugin ($detail). Recommend /mission-control:preflight-check for the full report or /mission-control:init-project to apply. Recommend only — do not apply migrations yourself.")
+  messages+=("Flight Control: this project is behind the installed mission-control plugin ($detail). Recommend /mission-control:init-project, which lists pending migrations and asks before applying them. Recommend only — do not apply migrations yourself.")
 fi
 
 [[ ${#messages[@]} -gt 0 ]] || exit 0

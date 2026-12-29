@@ -31,17 +31,7 @@ The SessionStart hook surfaces drift in one line; this skill is the full diagnos
      "${SKILL_DIR}/../init-project" \
      ".flightops"
    ```
-3. **Parse the output** and classify each line:
-
-| Status | Meaning | Action Needed |
-|--------|---------|---------------|
-| `missing` | No `.flightops/` directory | Needs `/mission-control:init-project` |
-| `outdated` | Methodology files differ from the installed plugin | Needs `/mission-control:init-project` |
-| `current` | Methodology files match | None for methodology |
-| `agent-crews:missing` | No crew directory at all | Needs `/mission-control:init-project` |
-| `agent-crews:empty` | Crew directory exists but empty | Needs `/mission-control:init-project` |
-| `crew-missing:{file}` | Specific crew file missing (new skill) | Needs crew file added |
-| `migration-pending:{id}` | A methodology migration applies (legacy layout, outdated states, missing sections) | Needs migration via `/mission-control:init-project` |
+3. **Read the output.** Every line except `current` and `agent-crews:present` needs `/mission-control:init-project`.
 
 ### Phase 2: Report
 
@@ -65,28 +55,8 @@ If anything needs attention:
 
 > "Want me to run `/mission-control:init-project` now to bring this project current?"
 
-On yes, run the init-project workflow (read `${SKILL_DIR}/../init-project/SKILL.md` and execute it):
-- If only crew files are missing: skip straight to its Step 6 (Configure Project Crew) — the re-run path copies missing crew files from defaults without touching existing ones
-- If methodology files are outdated: run the full workflow
-- If migrations are pending: run from its Step 2 (migrations)
+On yes, read `${SKILL_DIR}/../init-project/SKILL.md` and run it from Step 2, reusing the detector output you already have. The report listed every pending migration's user message, so this yes is the confirmation Step 3 asks for; do not ask again, except for a question a migration's own actions need answered.
 
-On no, stop after the report.
+On no, stop after the report. Mention crew files that differ from the defaults only as information: projects customize them.
 
-## Guidelines
-
-### Non-Destructive
-
-This skill never overwrites customized files without user consent. The underlying `/mission-control:init-project` workflow:
-- Copies missing crew files from defaults (safe — fills gaps)
-- Asks before updating existing crew files (respects customization)
-- Never overwrites `ARTIFACTS.md` (project-specific)
-
-### Missing Crew Files vs. Drift
-
-These are distinct situations:
-- **Missing crew file**: A new default crew was added to the plugin but the project doesn't have it yet. This is a gap — the file should be copied from defaults.
-- **Crew file drift**: A project's crew file differs from the current default. This is expected — projects customize their crews. Report it as informational but do not flag it as needing remediation.
-
-### Quick and Quiet
-
-If the project is current, say so in one line and stop. No confirmation prompts needed when there's nothing to do.
+If the project is current, say so in one line and stop.

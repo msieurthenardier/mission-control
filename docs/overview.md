@@ -46,7 +46,6 @@ Flights are living documents. Unlike traditional specs that become stale, flight
 - Open questions requiring resolution
 - Design decisions and their rationale
 - Prerequisites and dependencies
-- Adaptation criteria (when to deviate from plan)
 
 ### 3. Structured Execution
 
@@ -54,7 +53,6 @@ Legs are optimized for AI consumption:
 
 - Explicit acceptance criteria
 - Required context clearly stated
-- Expected inputs and outputs defined
 - No ambiguity in scope
 
 ### 4. Layered Feedback

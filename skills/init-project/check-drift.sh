@@ -182,6 +182,13 @@ if [[ -f "$ARTIFACTS" ]]; then
   if grep -Eq 'mission-control:[A-Za-z0-9_-]+\.md' "$ARTIFACTS" 2>/dev/null; then
     echo "migration-pending:014"
   fi
+
+  # 016 - artifact formats that predate 2.0: sections the skills no longer ask
+  # for. The operator may keep them; the marker comment records that choice.
+  if grep -Eq '^### Flight Briefing|^## Files Affected|^## Closing Summaries' "$ARTIFACTS" 2>/dev/null \
+     && ! grep -q "migration-016: kept" "$ARTIFACTS" 2>/dev/null; then
+    echo "migration-pending:016"
+  fi
 fi
 
 # The project's CLAUDE.md may live at the project root or in .claude/ — Claude
@@ -192,6 +199,7 @@ PROJECT_ROOT="$(dirname "$EFFECTIVE_TARGET")"
 CLAUDE_MD_CANDIDATES=("$PROJECT_ROOT/CLAUDE.md" "$PROJECT_ROOT/.claude/CLAUDE.md")
 PENDING_007=false
 PENDING_010=false
+PENDING_017=false
 
 for CLAUDE_MD in "${CLAUDE_MD_CANDIDATES[@]}"; do
   if [[ ! -f "$CLAUDE_MD" ]] || ! grep -q "^## Flight Operations" "$CLAUDE_MD" 2>/dev/null; then
@@ -206,6 +214,12 @@ for CLAUDE_MD in "${CLAUDE_MD_CANDIDATES[@]}"; do
   elif ! grep -q "never the Flight Director" "$CLAUDE_MD" 2>/dev/null; then
     PENDING_010=true
   fi
+  # 017 - section still tells every session and spawned agent to read all the
+  # methodology files first. Only the section is searched; the project may use
+  # the same words elsewhere.
+  if awk '/^## /{on=/^## Flight Operations/} on' "$CLAUDE_MD" | grep -qi "read these files in order"; then
+    PENDING_017=true
+  fi
 done
 
 if $PENDING_007; then
@@ -213,6 +227,11 @@ if $PENDING_007; then
 # 010 stays silent while 007 is pending; 007 installs the current snippet anyway.
 elif $PENDING_010; then
   echo "migration-pending:010"
+fi
+
+# 017 also stays silent while 007 is pending, for the same reason.
+if $PENDING_017 && ! $PENDING_007; then
+  echo "migration-pending:017"
 fi
 
 # 008 - leg-execution crew file still speaks the per-leg review/commit protocol.
@@ -224,4 +243,22 @@ if [[ -n "$CREW_DIR" && -f "$CREW_DIR/leg-execution.md" ]] \
    && { grep -q "COMPLETE:leg" "$CREW_DIR/leg-execution.md" 2>/dev/null \
         || ! grep -q "LAND:leg" "$CREW_DIR/leg-execution.md" 2>/dev/null; }; then
   echo "migration-pending:008"
+fi
+
+# 015 - crew files that still describe the pre-2.0 protocol: fresh agents for
+# every leg and a commit agent, the maintenance roundtable, or behavior-test
+# agents re-spawned per checkpoint. A file the operator chose to keep carries the
+# marker comment.
+if [[ -n "$CREW_DIR" ]]; then
+  for CHECK in \
+    "leg-execution.md:no carryover between legs|to commit the whole flight" \
+    "routine-maintenance.md:[Rr]oundtable" \
+    "behavior-tests-execution.md:Re-spawned per checkpoint by default"; do
+    CREW_FILE="$CREW_DIR/${CHECK%%:*}"
+    if [[ -f "$CREW_FILE" ]] && grep -Eq "${CHECK#*:}" "$CREW_FILE" 2>/dev/null \
+       && ! grep -q "migration-015: kept" "$CREW_FILE" 2>/dev/null; then
+      echo "migration-pending:015"
+      break
+    fi
+  done
 fi

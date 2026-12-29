@@ -38,7 +38,7 @@ Aviation succeeds through layered planning and clear handoffs. Pilots follow fli
 
 ## Agentic Workflow
 
-**LLM orchestrators**: Run `/mission-control:agentic-workflow` to drive multi-agent flight execution with Claude Code. The skill designs and implements each leg in turn, then runs a single code review and commit across the whole flight, using separate Claude instances for the Flight Director, Developer, and Reviewer roles.
+**LLM orchestrators**: Run `/mission-control:agentic-workflow` to drive multi-agent flight execution with Claude Code. The skill designs and implements each leg in turn, has the work independently reviewed, and opens a pull request, using separate Claude instances for the Flight Director, Developer, and Reviewer roles.
 
 ## Getting Started
 
@@ -70,13 +70,13 @@ All steps run in Claude Code from your project's root directory.
 
 4. **Design a flight** — Run `/mission-control:flight` to break the mission into a technical specification with pre/in/post-flight checklists.
 
-5. **Execute** — Run `/mission-control:agentic-workflow` to drive multi-agent implementation. This designs and implements each leg in turn, then reviews and commits the whole flight in one pass at the end.
+5. **Execute** — Run `/mission-control:agentic-workflow` to drive multi-agent implementation. This designs and implements each leg in turn, has every change reviewed, and opens a pull request.
 
 6. **Debrief** — Run `/mission-control:flight-debrief` and `/mission-control:mission-debrief` after completion to capture lessons learned.
 
 ### Staying current
 
-When the plugin updates, projects initialized against an older version drift. A SessionStart hook prints a one-line notice in any project that is behind; run `/mission-control:preflight-check` for the full report and `/mission-control:init-project` to apply migrations and re-sync methodology files.
+When the plugin updates, projects initialized against an older version drift. A SessionStart hook prints a one-line notice in any project that is behind; run `/mission-control:init-project` to apply migrations and re-sync methodology files. For a report without changes, run `/mission-control:preflight-check`.
 
 Claude Code only refreshes third-party marketplaces that have auto-update turned on, so the same hook also checks, at most once a day, whether a newer plugin version has been published, and says so in Flight Control projects. Turn on auto-update for the marketplace (`/plugin` → Marketplaces) to stay current without it. The check is skipped when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set.
 
@@ -131,13 +131,11 @@ Mission
 ├── Mission Debrief
 └── Flight
     ├── Flight Log
-    ├── Flight Briefing
     ├── Flight Debrief
     └── Leg
 
 Sortie         (standalone flight — a charter in place of a mission)
 ├── Flight Log
-├── Flight Briefing
 ├── Flight Debrief
 └── Leg
 
@@ -183,18 +181,18 @@ docs/                    # Methodology documentation
 
 ## Recommended Workflow
 
-All work runs from a single **Flight Director** session in the project root. The Flight Director handles planning directly and spawns agents for implementation, review, and commits. Each spawned agent gets a clean context with only the information it needs, while the Flight Director maintains continuity across the entire flight.
+All work runs from a single **Flight Director** session in the project root. The Flight Director handles planning directly and spawns agents for implementation and review. The same Developer carries on from leg to leg, and a separate Reviewer checks the whole flight, while the Flight Director maintains continuity across the entire flight.
 
 ### Context Strategy
 
 - **Flight Director**: Long-running session spanning an entire flight — accumulates knowledge across legs, orchestrates all work
-- **Spawned agents**: Fresh context per task — designed with precise instructions and the relevant artifacts, inherit the project root as their working directory
+- **Spawned agents**: One Developer reused across legs and one independent Reviewer, kept through any fixes. They inherit the project root as their working directory. Where a running agent cannot be messaged, a fresh one is spawned instead
 
 No second interactive session is needed.
 
 ### Why This Matters
 
-A single orchestrating session eliminates context drift between planning and execution. The Flight Director sees every leg's outcome and carries that knowledge forward into the next design. Spawned agents get clean, focused contexts — they don't need flight-wide memory because the Flight Director provides exactly the context they need. Artifacts stay synchronized because one session owns the full lifecycle.
+A single orchestrating session eliminates context drift between planning and execution. The Flight Director sees every leg's outcome and carries that knowledge forward into the next design. The Developer does not have to relearn the project for every leg, and the Reviewer never sees the Developer's reasoning. Artifacts stay synchronized because one session owns the full lifecycle.
 
 ## License
 

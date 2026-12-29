@@ -23,7 +23,7 @@ Two concepts the spec is built on:
 
 **The testability discipline** (Popper applied to behavior tests): every Expected Result must reference at least one observable. If you can't write a measurable Expected Result, the system isn't observable at this layer — find a coarser surface or wire instrumentation. A spec row that says "the user feels confident" is not testable; a row that says "the success banner is in the DOM" is.
 
-If the operator stalls when asked "what's the observable for that expected result?", the spec isn't ready. That's the load-bearing question of authoring.
+If you can't name the observable behind an Expected Result, the spec isn't ready.
 
 ## Rendered State, Not Internal State
 
@@ -37,12 +37,6 @@ Concretely:
 The same hazard exists in non-browser frames in milder form: shell `echo` may write to a closed FD; an HTTP endpoint may return 200 with an empty body; a file may exist but be unreadable. Observe what would be perceived, not what would be queried.
 
 **For specs**: write Expected Results in user-perceivable terms ("the toggle is visible and unchecked", "the success banner appears", "the chart shows three bars"). Do not write Expected Results that reference DOM internals (`#cf-toggle.checked === true`, `[data-foo=bar] is present`). Channel coupling at the Expected Result level is the same pitfall as channel coupling at the Action level (see "Channel coupling in Actions" in Common Pitfalls).
-
-**For evidence at run time**: the Executor captures screenshots and a11y snapshots first; structured DOM evals are supplementary and used only when they add information the higher-fidelity evidence doesn't (e.g., reading the value of a non-visible internal state for diagnostic context, never as primary evidence).
-
-**For verdicts**: the Validator weights screenshot and a11y observations above DOM evals. An element that's queryable but not rendered is a real-world failure; the Validator should call it that way, not pass it because the DOM agreed.
-
-This rule earns its keep in cases like a toggle whose JavaScript correctly tracks state but whose CSS class is broken — the DOM says the state is right; the user sees nothing. A behavior test that validates the DOM will pass; a behavior test that validates the rendered UI will fail. The latter is what the test is for.
 
 ## Same Observable Taxonomy — The Frame Discipline
 
@@ -69,7 +63,7 @@ Trigger points during planning conversations:
 | `/mission-control:routine-maintenance` | A finding is worth a regression gate — make the test now so future flights can re-run it. |
 | `/mission-control:flight-debrief` / `/mission-control:mission-debrief` | A debrief surfaces "we should have caught this with a test" — author it as a follow-up action. |
 
-**When NOT to author one.** A behavior test costs two agent spawns per checkpoint in the default re-spawn mode — a six-checkpoint spec is ~12 spawns against one `curl` + assert in an integration test. Do not author one when:
+**When NOT to author one.** A behavior test costs two live agents plus an Executor turn and a Validator turn per checkpoint, against one `curl` + assert in an integration test. Do not author one when:
 
 - a unit or integration test can observe the same contract (single-service API behavior, database invariants, pure logic);
 - the Expected Results would only read structured output an ordinary test can assert on;
@@ -79,33 +73,25 @@ Behavior tests earn their cost only where the observable lives in the real envir
 
 ## The Interview Shape
 
-When you (the Orchestrator) and the operator decide to author one, walk through these questions in order:
+Draft the whole spec from the planning conversation and the code, then show it to the operator once. Ask only what you could not determine, in one message. The spec has to settle the following.
 
 ### 1. Intent
 
-"What does this test verify? One sentence."
-
-Listen for vagueness. "Verify the signup flow works" is too broad; "Verify a new user can sign up with a valid email and reach the welcome page" is right-sized.
+One sentence, narrow enough to fail for one reason: "a new user can sign up with a valid email and reach the welcome page", not "the signup flow works".
 
 ### 2. Why this paradigm
 
-"Why does this need a behavior test instead of a unit test?"
-
-Common right answers: needs the real browser; needs the real database; needs to span UI + API; needs to verify AI agent behavior; needs to be run after every deploy.
-
-Common wrong answers: "Because I'm comfortable with this format" (use a unit test); "Because we don't have unit tests yet" (write the unit test).
+Name what a unit or integration test cannot observe here. If there is nothing, write that test instead.
 
 ### 3. Observables
 
-"What observables does the test read?"
-
-Group by surface: browser observables (DOM state), HTTP observables (response codes + bodies), shell observables (stdout / stderr / exit code), filesystem observables (file contents). These become the "Observables Required" section of the spec; the run skill matches them against available MCPs at run time.
+Group by surface (browser, http, shell, filesystem). These become "Observables Required", which the run skill matches against available tools.
 
 ### 4. Preconditions
 
 "What must be true before the test starts?"
 
-Each precondition should be operator-checkable: "the app is running on X URL", "a test fixture file exists at Y", "the operator is logged in to Z". These get confirmed by the operator before agents spawn at run time.
+Each precondition should be operator-checkable: "the app is running on X URL", "a test fixture file exists at Y", "the operator is logged in to Z". The run skill checks what it can observe before agents spawn, and asks the operator about the rest.
 
 Avoid hidden preconditions ("the database has the default seed data") — make them explicit so a future operator running the test in a fresh environment doesn't get mystery failures.
 
@@ -121,18 +107,7 @@ Use `warm` only when the spec depends on prior-run state (session-restore from `
 
 ### 5. The Step Table — the load-bearing work
 
-This is where you build the Zephyr-style two-column table.
-
-**One row = one logical checkpoint.** A row may bundle multiple Actions in sequence and multiple Expected Results, but the Validator's verdict for that row covers everything in it.
-
-Walk through the test step-by-step with the operator:
-
-> "OK, step 1. What's the first action?"
-> ... "And what's observable after step 1?"
-> "Step 2. Next actions?"
-> ... "Observable?"
-
-Until the test is complete.
+**One row = one logical checkpoint.** A row may bundle multiple Actions in sequence and multiple Expected Results, but the Validator's verdict for that row covers everything in it. Each checkpoint costs run time, so bundle rows that need no separate verdict.
 
 **Row conventions to enforce as you write**:
 
@@ -148,7 +123,7 @@ Until the test is complete.
 
 "What does this test NOT verify? What other tests cover those areas?"
 
-This prevents the spec from drifting to "the test that checks everything." If the operator can't name what's out of scope, push back — every test has boundaries; making them explicit saves later re-litigation.
+This prevents the spec from drifting to "the test that checks everything." Every test has boundaries; making them explicit saves later re-litigation.
 
 ### 7. Variants (optional)
 
@@ -162,48 +137,15 @@ Write the spec to the project's behavior-test directory (per `.flightops/ARTIFAC
 
 If the spec path already exists, ask: overwrite, version-suffix (`<slug>-v2`), or abort. The operator decides.
 
+Reference the slug in the parent artifact's acceptance criteria. Don't run the test while authoring it; run it when the system is ready to be tested.
+
 ## Spec Format (Authoritative Reference)
 
-The format lives in `.flightops/ARTIFACTS.md` under "Behavior Test — Spec". A skeleton:
-
-```markdown
-# Behavior Test: {Title}
-
-**Slug**: `{slug}`
-**Status**: draft | active | archived
-**Created**: {YYYY-MM-DD}
-**Last Run**: {YYYY-MM-DD-HH-MM-SS | never}
-
-## Intent
-One paragraph: what this test verifies and why this paradigm fits.
-
-## Preconditions
-- Each precondition is operator-checkable.
-
-## Observables Required
-- browser (DOM state, page content — measured via chrome-devtools / playwright / similar)
-- shell (stdout, stderr, exit code — measured via Bash)
-- http (response status / body / headers — measured via curl via shell or dedicated MCP)
-- filesystem (file contents, directory listings — measured via Read / Write / Bash)
-
-## Steps
-
-| # | Actions | Expected Results |
-|---|---------|------------------|
-| 1 | {imperative actions, human-readable} | {observable expected results} |
-| 2 | (setup row, no judgment) | (empty) |
-| 3 | (wait point, no actions) | Within {timeout}, {observable result}. |
-
-## Out of Scope
-- What this test does NOT verify; link related tests.
-
-## Variants (optional)
-- Each variant's input deltas.
-```
+Use the "Behavior Test — Spec" section of `.flightops/ARTIFACTS.md`, which has the full skeleton and row conventions.
 
 ## Common Authoring Pitfalls
 
-**Under-spec'd Expected Results.** "The page looks right" is not observable. Force the operator to bind the claim to something a Validator can measure: "the page contains the text 'Welcome, {username}'", "the page's `<h1>` element has text matching `/Welcome/`", etc.
+**Under-spec'd Expected Results.** "The page looks right" is not observable. Bind the claim to something a Validator can measure: "the page contains the text 'Welcome, {username}'", "the page's `<h1>` element has text matching `/Welcome/`", etc.
 
 **Over-bundled rows.** A row that says "click through the entire signup flow and verify everything works" hides too much. If the verification fails, the Validator can't tell which step actually broke. Split into one row per logical checkpoint.
 
@@ -213,17 +155,9 @@ One paragraph: what this test verifies and why this paradigm fits.
 
 **Assumptions in Preconditions that aren't actually checked.** "The database is clean" is a precondition. If the operator can't actually verify it (no UI, no API endpoint), either add a step to make it observable or replace with a more concrete precondition ("the operator ran `./scripts/reset-db.sh` within the last 60 seconds").
 
-**Declared-but-decaying preconditions.** Worse than an unchecked precondition is a precondition that was true at authoring time but can silently lapse — token expiry, warm-cache cooldown, external-service availability, background-worker liveness. Pair every decay-prone precondition with an active probe at run time, either as a precondition-check step in the spec or as a precheck script the operator runs before invoking the test.
+**Channel coupling in Actions.** Writing "execute `document.querySelector('[data-toggle]').click()`" couples the Action to a specific browser-automation API. Write "click the toggle" instead; the Executor figures out which apparatus performs the click. The same rule applies to Expected Results.
 
-**No Out of Scope section.** Tests without explicit boundaries drift to verifying everything, become slow + fragile + hard to maintain. Authoring is incomplete without naming what the test doesn't cover.
-
-**Channel coupling in Actions.** Writing "execute `document.querySelector('[data-toggle]').click()`" couples the Action to a specific browser-automation API. Write "click the toggle" instead; the Executor figures out which apparatus performs the click. The spec stays apparatus-agnostic; the operator can read it; future Executors with different MCPs still understand it. The same rule applies to Expected Results — write "the toggle is checked", not "`#toggle.checked === true`".
-
-**Cross-frame Expected Results.** A row where the Action is a UI click but the Expected Result is a database query has slipped out of the user's frame. The technical observable might be correct, but the test no longer models the user's experience. Default to the same observable taxonomy as the Action; cross frames only when the user-facing observable can't distinguish the cases you need to distinguish, and when you do, mark `[mixed-frame]` and justify in one sentence. See "Same Observable Taxonomy" above.
-
-**DOM-checked-but-invisible.** Within the browser frame, an Expected Result like "the toggle is checked" is satisfied by `.checked === true` even when the toggle is styled `display: none`, sized 0×0, or rendered with no visible chrome (broken CSS class, missing wrapper component). The DOM is happy; the user sees nothing. Specs and Validator verdicts must rest on what's actually rendered — screenshot + a11y tree — not on what's queryable. See "Rendered State, Not Internal State" above.
-
-**Unaudited apparatus premises.** A spec that names concrete apparatus mechanics ("call X via tool Y", "the response is shaped Z", "identity A can perform op B") is making empirical claims about the system under test — and a wrong one burns an expensive multi-agent live run at its first step. Before a new spec's FIRST run, have a Developer agent trace every such premise against the actual code (authorization tiers on each tool, exact return shapes, where auth is enforced relative to routing). Treat the spec as a design artifact: premise-audit it the way a leg spec gets design-reviewed. Corrections to a `draft` spec before its first pass are authoring, not drift.
+**Unaudited apparatus premises.** A spec that names concrete apparatus mechanics ("call X via tool Y", "the response is shaped Z", "identity A can perform op B") is making empirical claims about the system under test — and a wrong one burns an expensive multi-agent live run at its first step. Before a new spec's FIRST run, trace every such premise against the actual code yourself (authorization tiers on each tool, exact return shapes, where auth is enforced relative to routing). Treat the spec as a design artifact: premise-audit it the way a leg spec gets design-reviewed. Corrections to a `draft` spec before its first pass are authoring, not drift.
 
 **Live-session fixtures decay (idle pruning).** When the fixture is "the same live session across N steps" (an auth/session-semantics test), remember servers commonly prune idle sessions — a fixture session lost mid-run turns a crisp auth assertion into an ambiguous session-routing error. Mitigations that proved out: keep inter-step latency low; hold the live transports in a **long-lived daemon process** (per-step calls reach the daemon over a local control port while the sessions live on in-process — this also makes "same session, no reconnect" mechanically provable via stable session ids, letting the Validator verify continuity as fact rather than executor assertion); and spec the expected rejection SHAPE precisely enough to discriminate the failure you're testing from the pruning confound (e.g. bare 401 at a pre-routing auth gate vs 404-with-body from session routing). Apparatus-only identities lost to pruning can simply reconnect; fixture identities cannot.
 
@@ -237,12 +171,3 @@ Behavior-test specs evolve with the system. When a test fails after a deliberate
 - **System didn't change; spec found a real regression** — leave the spec; fix the system.
 
 Old run logs survive after spec edits; they capture the system's behavior at that timestamp. The spec captures the current contract. Both are useful — operators reading the history can see "we expected X, then changed to expect Y, then regressed."
-
-## Filing the Spec Inline
-
-When you write the spec during a planning conversation, treat it as a code artifact:
-
-1. Use the `Write` tool to create the spec file at the right path (per ARTIFACTS.md).
-2. Commit it with the rest of the planning artifacts in the same commit (or note it as a follow-up commit if the planning artifacts are batched separately).
-3. Reference the spec slug in the parent artifact's acceptance criteria — e.g., a leg artifact may say "Run `/mission-control:behavior-test <slug>` to verify acceptance".
-4. Don't run the test as part of authoring. Authoring produces the spec; running is a separate operation (the run skill spawns the live-agent crew, which is heavyweight). Run when the system is ready to be tested, not during planning.

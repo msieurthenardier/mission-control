@@ -23,24 +23,9 @@ human and project-side agents to capture both execution and design perspectives.
 
 ## Interaction Protocol
 
-### Developer Interview
-1. Flight Director loads flight context (mission, flight, legs, log, actual code)
-2. Flight Director spawns **Developer** to review implementation and provide feedback
-3. Developer examines code changes, test coverage, patterns used, debt introduced
-4. Developer provides structured debrief input
-
-### Architect Interview
-1. Flight Director spawns **Architect** to review whether design decisions held up
-2. Architect compares flight-design spec against actual implementation
-3. Architect evaluates architectural impact and provides feedback for future flights
-
-### Human Interview
-1. Flight Director interviews human with targeted questions based on flight log
-2. Keep lightweight — 2-3 questions max
-
-### Synthesis
-1. Flight Director synthesizes Developer input + Architect input + human input + document analysis
-2. Generates debrief artifact
+1. Flight Director spawns **Developer** and **Architect** in parallel
+2. While they run, Flight Director reads the flight documents and asks the human any questions the log leaves open (3 at most)
+3. Flight Director synthesizes all input into the debrief artifact
 
 ## Template Variables
 
@@ -63,31 +48,15 @@ project: {project-slug}
 flight: {flight-number}
 action: debrief-interview
 
-Review the implementation produced during this flight. Examine the code changes,
-test coverage, and architectural decisions made.
+Review the implementation produced during this flight against its leg specs.
 
-Provide structured input for the debrief:
+Report only findings that would change a future flight, with file references.
+Omit any heading with nothing to say:
 
-**Implementation Quality**:
-- Does the code follow project conventions?
-- Are there patterns that should be documented?
-- What technical debt was introduced?
-
-**Leg Spec Accuracy**:
-- Were leg specs clear and sufficient for implementation?
-- What was missing or misleading?
-- Were acceptance criteria verifiable?
-
-**Testing Assessment**:
-- Is test coverage adequate?
-- Are there untested edge cases?
-- Do tests meaningfully validate behavior?
-- Did this flight make any tests redundant?
-
-**Recommendations**:
-- What should future flights in this area account for?
-- Are there refactoring opportunities?
-- What documentation is missing?
+**Implementation**: technical debt introduced, departures from project conventions
+**Leg specs**: what was missing, misleading, or unverifiable
+**Tests**: untested behavior that matters, and tests this flight made redundant
+**Recommendations**: what the next flight in this area should account for
 ```
 
 ### Architect: Debrief Design Review
@@ -101,27 +70,13 @@ action: debrief-design-review
 
 Read the flight artifact at {flight-artifact-path}. Compare the design decisions,
 technical approach, and leg breakdown that were planned against what was actually
-implemented.
+implemented. Leave code quality and tests to the Developer.
 
-Provide structured input for the debrief:
+Report only findings that would change a future flight design. Omit any heading
+with nothing to say:
 
-**Design Decisions Assessment**:
-- Which design decisions held up well in practice?
-- Which decisions had to be revised during implementation? Why?
-- Were there decisions that should have been made differently?
-
-**Architectural Impact**:
-- Did the implementation maintain or improve the system's architecture?
-- Were there unplanned structural changes? Are they sound?
-- Did the approach create any architectural debt?
-
-**Flight Design Accuracy**:
-- Was the technical approach feasible as specified?
-- Were prerequisites correctly identified?
-- Was the leg breakdown appropriate for the actual work?
-
-**Forward-Looking**:
-- What should future flight designs in this area account for?
-- Are there architectural patterns that emerged worth standardizing?
-- What design assumptions should be revisited?
+**Design decisions**: which were revised or should have been made differently, and why
+**Architecture**: unplanned structural changes and whether they are sound
+**Flight design**: wrong prerequisites, infeasible approach, or a poor leg breakdown
+**Next time**: assumptions to revisit, patterns worth standardizing
 ```
