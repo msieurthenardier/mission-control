@@ -407,7 +407,7 @@ fixed upstream.
 **Started**: {timestamp}
 **Completed**: {timestamp}
 **Changed**: {one or two lines}
-**Files**: {every file touched; needed to undo one leg, since legs share one uncommitted tree}
+**Files**: {every file touched; needed to undo one leg that has no commit of its own}
 **Verified**: {how the acceptance criteria were confirmed}
 
 ---

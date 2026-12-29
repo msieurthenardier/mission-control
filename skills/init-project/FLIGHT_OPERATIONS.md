@@ -53,7 +53,7 @@ Emit at the end of your response, on its own line:
 | `[HANDOFF:confirmed]` | Review complete, no issues |
 | `[BLOCKED:reason]` | Cannot proceed |
 | `[BLOCKED:exceeds-squawk-scope]` | A squawk fix turned out to need design work — stop, revert, escalate |
-| `[LAND:leg]` | Leg implemented, verified, logged, and `landed`; nothing committed |
+| `[LAND:leg]` | Leg implemented, verified, logged, and `landed`; committing is left to the Flight Director |
 | `[COMPLETE:squawk]` | Squawk(s) implemented, reviewed, and committed |
 
 ---
@@ -106,11 +106,11 @@ Flights and legs are created one at a time, not upfront. Those listed in a paren
 
 ## Flight Review and Commit
 
-Review and commit happen **once per flight**, after the last autonomous leg lands (for squawks, once per turnaround):
+The Flight Director decides when to review and commit, aiming to get the most done per iteration; for many flights, once at the end is enough. Squawks are reviewed and committed once per turnaround. Before a flight's PR is ready for review:
 
-1. A Reviewer evaluates all uncommitted changes against every leg's acceptance criteria. Blocking issues are fixed and re-reviewed until `[HANDOFF:confirmed]`; non-blocking issues are fixed if straightforward, otherwise noted in the flight log.
-2. Before committing, update the artifacts so they go in the same commit: legs `completed` with criteria checked off, legs checked off in the flight, flight `landed` with a flight-log entry, flight checked off in the mission (a sortie has none), and project docs current.
-3. Commit code and artifacts together per the Git Conventions in `ARTIFACTS.md`, then open the PR and signal `[COMPLETE:flight]`.
+1. A Reviewer has evaluated every change on the flight branch, committed or not, against the legs' acceptance criteria, and the full test suite passes on the final code. Blocking issues are fixed and re-reviewed until `[HANDOFF:confirmed]`; non-blocking issues are fixed if straightforward, otherwise noted in the flight log.
+2. The artifacts are up to date before the final commit: legs `completed` with criteria checked off, legs checked off in the flight, flight `landed` with a flight-log entry, flight checked off in the mission (a sortie has none), and project docs current.
+3. All code and artifacts are committed per the Git Conventions in `ARTIFACTS.md`. The Flight Director then opens the PR and signals `[COMPLETE:flight]`.
 
 `/mission-control:flight-debrief` later moves the flight from `landed` to `completed`.
 

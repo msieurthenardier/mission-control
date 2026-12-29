@@ -95,7 +95,7 @@ Record:
 Record:
 - Completion timestamp
 - Summary of changes made
-- Every file touched, so one leg can be undone while the flight is still uncommitted
+- Every file touched, so one leg can be undone even if it has no commit of its own
 - Any notes for future legs
 
 ### Encountering Issues

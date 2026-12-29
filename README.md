@@ -38,7 +38,7 @@ Aviation succeeds through layered planning and clear handoffs. Pilots follow fli
 
 ## Agentic Workflow
 
-**LLM orchestrators**: Run `/mission-control:agentic-workflow` to drive multi-agent flight execution with Claude Code. The skill designs and implements each leg in turn, then runs a single code review and commit across the whole flight, using separate Claude instances for the Flight Director, Developer, and Reviewer roles.
+**LLM orchestrators**: Run `/mission-control:agentic-workflow` to drive multi-agent flight execution with Claude Code. The skill designs and implements each leg in turn, has the work independently reviewed, and opens a pull request, using separate Claude instances for the Flight Director, Developer, and Reviewer roles.
 
 ## Getting Started
 
@@ -70,7 +70,7 @@ All steps run in Claude Code from your project's root directory.
 
 4. **Design a flight** — Run `/mission-control:flight` to break the mission into a technical specification with pre/in/post-flight checklists.
 
-5. **Execute** — Run `/mission-control:agentic-workflow` to drive multi-agent implementation. This designs and implements each leg in turn, then reviews and commits the whole flight in one pass at the end.
+5. **Execute** — Run `/mission-control:agentic-workflow` to drive multi-agent implementation. This designs and implements each leg in turn, has every change reviewed, and opens a pull request.
 
 6. **Debrief** — Run `/mission-control:flight-debrief` and `/mission-control:mission-debrief` after completion to capture lessons learned.
 

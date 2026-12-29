@@ -56,7 +56,7 @@ A charter is a few lines. One that needs stakeholders, a context essay, or more 
 | Step | Skill | What happens |
 |------|-------|--------------|
 | Plan | `/mission-control:sortie {description}` | Qualify against the gate, agree the charter (the phase gate), then run the flight skill's design phases with the charter standing in for the mission. Re-check the gate against the designed flight before marking it `ready`. |
-| Execute | `/mission-control:agentic-workflow sortie {NN}` | Exactly as any flight: leg design, implementation, one review and one commit at the end. No mission to check off at landing. |
+| Execute | `/mission-control:agentic-workflow sortie {NN}` | Exactly as any flight: leg design, implementation, independent review, and a pull request. No mission to check off at landing. |
 | Debrief | `/mission-control:flight-debrief sortie {NN}` | The sortie's only debrief. Also assesses the charter's criteria and whether a sortie was the right vehicle. |
 
 ## Around the Rest of the Methodology

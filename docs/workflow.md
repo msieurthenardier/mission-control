@@ -167,8 +167,10 @@ Create the User model and registration endpoint with validation and password has
 2. Developer begins, leg moves to `in-flight`
 3. Developer completes implementation, leg moves to `landed`, flight log updated
 4. The same Developer carries on with the next leg, which was drafted while this one was being built
-5. After the last leg lands, a Reviewer verifies every leg's acceptance criteria against all uncommitted changes
-6. The whole flight is committed once and every leg moves to `completed`
+5. A Reviewer verifies the legs' acceptance criteria against the changes on the flight branch, and legs that pass move to `completed`
+6. Once every change is reviewed and the full test suite passes, the pull request is ready for review
+
+The Flight Director decides when to review and commit, aiming to get the most done per iteration. Often that is once, after the last leg; a risky leg that others build on may be worth reviewing or committing sooner.
 
 ### Leg Order
 

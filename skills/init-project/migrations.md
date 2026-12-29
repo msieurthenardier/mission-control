@@ -199,14 +199,14 @@ Signals and the review/commit cadence are methodology, not project customization
 2. Otherwise apply these edits to the project's file, preserving any project customization around them:
    - **Signals note**: `[COMPLETE:leg]` → `[LAND:leg]`.
    - **Interaction Protocol — Implementation**: the Developer marks the leg `landed`, updates the flight log, and signals `[LAND:leg]`; the Flight Director proceeds to the next leg. Drop any "signals `[HANDOFF:review-needed]`" step.
-   - **Interaction Protocol — Code Review and Commit**: mark both once per flight. Review runs after the last autonomous leg lands over every leg's changes; the Flight Director then commits code + artifacts itself, in one commit.
+   - **Interaction Protocol — Code Review and Commit**: neither is a per-leg step. The Flight Director decides when to review and commit, makes the commits itself, and has every change reviewed before the PR is ready.
    - **Template Variables**: `{leg-number}` is available in `review-leg-design` and `implement` only.
    - **Implement prompt**: end with "update leg status to landed and report what you implemented and how you verified it. Do not commit. Signal [LAND:leg]." — replacing any "Do NOT commit yet — signal [HANDOFF:review-needed]" ending.
    - **Review, Review Accessibility, Fix Review Issues prompts**: `phase: flight-review`; remove the `leg: {leg-number}` line; review "all changes on the flight branch relative to its base" rather than "since the last commit".
    - **Commit prompt**: delete it, and drop commit from the Developer's actions. The Flight Director makes the commit.
 
 **User message:**
-> Updating `.flightops/agent-crews/leg-execution.md` for the flight-end review and commit: legs now land uncommitted and signal `[LAND:leg]`; one review and one commit happen after the last leg. Your customizations are kept; only the protocol steps and prompts change. Existing artifacts unaffected.
+> Updating `.flightops/agent-crews/leg-execution.md` to drop the per-leg review and commit: Developers now signal `[LAND:leg]` without committing, and the Flight Director decides when to review and commit. Your customizations are kept; only the protocol steps and prompts change. Existing artifacts unaffected.
 
 ---
 

@@ -1,11 +1,21 @@
 ---
 name: agentic-workflow
-description: Active orchestrator for multi-agent flight execution. Drives leg design per leg, then batches implementation across all autonomous legs, with a single code review and commit at the end of the flight.
+description: Active orchestrator for multi-agent flight execution. Drives leg design and implementation leg by leg, reviews the work independently, and lands the flight as a pull request, pacing reviews and commits to get the most done per iteration.
 ---
 
 # Agentic Workflow
 
-Orchestrate multi-agent flight execution. You drive the full leg cycle — designing legs, spawning Developer and Reviewer agents, and managing git workflow — for the project's flight. Leg design review is risk-tiered (high-risk legs get a per-leg design review; low-risk legs go straight to implementation), and code review and commit are deferred until after the last autonomous leg completes. This eliminates per-leg review/commit overhead while keeping the same leg design and implementation structure.
+Orchestrate multi-agent flight execution. You drive the full leg cycle — designing legs, spawning Developer and Reviewer agents, and managing git workflow — for the project's flight. Leg design review is risk-tiered (high-risk legs get a per-leg design review; low-risk legs go straight to implementation).
+
+## Pacing
+
+Get as much done per iteration as you can. Commits, reviews, and full test runs are yours to time: use one when it earns its cost, such as a checkpoint before risky work or an early review of a leg that others build on. Do not run them after each leg by habit; for many flights, one review and one commit at the end is enough.
+
+Whatever the pacing:
+
+- Before the PR is marked ready for review, every change has been independently reviewed and the full suite passes on the final code.
+- A leg becomes `completed` only once its changes pass review. Committing it earlier does not change its status.
+- Only you commit, and only landed work: never files a running Developer is still editing.
 
 ## Prerequisites
 
@@ -67,7 +77,7 @@ Repeat for each leg in the flight.
    - **Legs are immutable once `in-flight`.** If requirements change mid-implementation, mark the leg `aborted` (changes rolled back) and create a new one.
 2. **Risk-tier the leg — out loud.** Record the call and its rationale in the flight log's Flight Director Notes.
    - **High-risk** — any of: schema or migration changes; shared-interface changes with existing consumers; state-machine or lifecycle changes; cache/freshness behavior; security-sensitive surface; or the leg reverses/contradicts something in the flight spec or a prior leg's outcome → run the design review (step 3)
-   - **Low-risk** — additive, single-surface work within established codebase patterns → skip step 3; the flight-end Reviewer (Phase 2d) still covers the resulting code
+   - **Low-risk** — additive, single-surface work within established codebase patterns → skip step 3; code review still covers the result
    - When in doubt, tier high — the review is cheap relative to a wrong leg
 3. **Have the implementing Developer review the design first** (high-risk legs only). This is one agent, not two: send it the "Review Leg Design" prompt and tell it to return its findings (all severities, or none) before it sets the leg `in-flight` or edits anything.
    - Fix high-severity issues, fix medium ones unless there is a clear reason not to, and apply the rest at discretion. Then continue the same Developer to implement (2b)
@@ -85,15 +95,15 @@ Repeat for each leg in the flight.
 4. **Fix issues inline** — if the human reports a failure, diagnose and fix it (spawning a Developer agent if code changes are needed), then re-verify that step before moving on
    - **Fix-vs-feature gate**: an operator request arising mid-HAT that adds new behavior (a FEATURE) is promoted to a scoped design review before implementation; only look-and-feel FIXES ride the inline protocol. The fix-vs-feature line is the Flight Director's call, made out loud.
    - **Multi-surface scope trigger**: if even a look-and-feel fix spans more than one page or surface, have the Developer making it do the design check first (2a step 3). These fixes routinely carry riders, such as unguarded inputs and cross-file wiring
-5. **Commit when all steps pass** — update artifacts (including the flight-level updates in 2d if this is the last leg), commit, and push. If a draft PR is open and no interactive leg remains, mark it ready for review
+5. **Close out when all steps pass** — update artifacts (including the flight-level updates in 2d if this is the last leg), then commit whatever is outstanding and push. Code changed by fixes here must meet the Pacing conditions too. If a draft PR is open and no interactive leg remains, mark it ready for review
 
-**Standard (autonomous) legs**: Spawn a Developer agent — but do NOT review or commit after each leg.
+**Standard (autonomous) legs**: Spawn a Developer agent. Whether to review or commit before the next leg is your call (see Pacing).
 
 1. **Hand the leg to a Developer** with the "Implement" prompt from the leg-execution phase file
    - Continue the previous leg's Developer with `SendMessage` when it is available: it already knows the project, the flight, and the code so far. Send the new leg, what changed, and the standing instructions below: include them in every hand-off, whether a spawn or a continuation, because a long-running agent can lose earlier ones
    - Spawn a new one (`subagent_type: "general-purpose"`) for the first leg, when `SendMessage` is unavailable, when the last Developer failed or its leg was aborted, or when the next leg is in an unrelated part of the codebase
    - The Developer updates leg status to `in-flight`, implements to acceptance criteria, then sets it `landed`, updates the flight log including every file it touched, and signals `[LAND:leg]` — it does not commit
-   - Tell the Developer to run only the tests that cover what it changed; the full suite runs once, in 2d
+   - Tell the Developer to run only the tests that cover what it changed; you run the full suite
    - State that these completion steps override any completion checklist carried in the leg file itself — legs planned under an older protocol may tell it to commit, mark the leg `completed`, or signal `[COMPLETE:leg]`
    - Instruct the Developer that whenever it changes the leg's status, it must also perform any transition-time handling the project's `.flightops/ARTIFACTS.md` defines for that transition (default: none). State this directly — don't assume the crew file carries it.
 
@@ -103,13 +113,13 @@ Repeat for each leg in the flight.
 
 On `[LAND:leg]`, correct the draft against what the Developer actually did (deviations, moved or renamed code), set it `ready`, and hand it over. After the last autonomous leg, go to Phase 2d.
 
-### 2d: Flight Review and Commit
+### 2d: Flight Review and Landing
 
-After all autonomous legs are implemented (all uncommitted):
+After all autonomous legs are implemented. An earlier review follows steps 1 and 2 the same way, for the legs it covers:
 
 1. **Start the review and the full test suite together.** Run the suite yourself in the background, with a timeout, while a Reviewer agent (`subagent_type: "general-purpose"`) works. Wait for both results before going on
    - Provide the "Review" prompt from the leg-execution phase file's Prompts section, and say that you are running the suite so it need not
-   - The Reviewer evaluates ALL uncommitted changes against acceptance criteria, code quality, and whether CLAUDE.md, README, and other docs reflect any new commands, endpoints, configuration, or APIs
+   - The Reviewer evaluates the flight branch against its base — committed or not, new files included — for acceptance criteria, code quality, and whether CLAUDE.md, README, and other docs reflect any new commands, endpoints, configuration, or APIs. For work an earlier review confirmed, it only needs to check how later changes affect it
    - In addition to the crew prompt, instruct the Reviewer that new classical-only public-key cryptography (RSA, DH, ECDH/ECDSA/EdDSA) is a blocking issue unless the flight records a design decision for it — post-quantum (ML-KEM or hybrid for key exchange, ML-DSA/SLH-DSA for signatures) is the standard
    - Also tell the Reviewer that redundant tests are a finding: CI time is a cost
    - The Reviewer signals `[HANDOFF:confirmed]` or lists issues with severity
@@ -117,8 +127,8 @@ After all autonomous legs are implemented (all uncommitted):
    - Continue both with `SendMessage`; spawn new agents only if it is unavailable. Never give the Reviewer the Developer's reasoning
    - Non-blocking issues alone do not start another round: fix them in the same pass or record them in the flight log
    - Re-run the full suite once after the last fix. **Max 3 cycles**, then escalate to the human
-3. **Close out the artifacts** before committing, so one commit holds everything: set every finished leg to `completed`, set the flight to `landed`, and check the flight off in the mission artifact (sorties have none — skip). If a HAT or other interactive leg is still to come, leave the flight `in-flight` and do the flight-level updates in that leg's commit. Perform any transition-time handling `.flightops/ARTIFACTS.md` defines for each (default: none)
-4. **Commit** all code and artifacts yourself, once the suite has passed and the review is confirmed — no agent is needed for this
+3. **Close out the artifacts** before the final commit: set every finished leg to `completed`, set the flight to `landed`, and check the flight off in the mission artifact (sorties have none — skip). If a HAT or other interactive leg is still to come, leave the flight `in-flight` and do the flight-level updates when that leg closes out. Perform any transition-time handling `.flightops/ARTIFACTS.md` defines for each (default: none)
+4. **Commit** all outstanding code and artifacts yourself, once the suite has passed and the review is confirmed — no agent is needed for this
 5. **Open the PR**, ready for review (as a draft only while an interactive leg remains), with the leg checklist in the body (see PR Body Format below)
 
 ## Phase 3: Flight Completion
@@ -135,7 +145,7 @@ A flight or leg may use a **behavior test** spec for acceptance criteria that un
 - A leg references the test by slug, e.g. "Acceptance: `/mission-control:behavior-test discord-engagement` passes."
 - Run it yourself by invoking the skill, not through a Developer — it orchestrates its own crew.
 - The leg's flight-log entry references the run log.
-- A failing behavior test is an unmet acceptance criterion: **the leg does not land while the test fails.** Investigate, fix in a new commit (no amend), re-run. If the operator instead accepts the failure as a known issue, the leg may land with that disposition recorded in the flight-log entry alongside the run-log path — the flight debrief carries it forward.
+- A failing behavior test is an unmet acceptance criterion: **the leg does not land while the test fails.** Investigate, fix, re-run. If the operator instead accepts the failure as a known issue, the leg may land with that disposition recorded in the flight-log entry alongside the run-log path — the flight debrief carries it forward.
 
 ## Architecture
 
@@ -155,7 +165,7 @@ Signals are part of the Flight Control methodology and are NOT configurable per-
 | `[HANDOFF:confirmed]` | Reviewer | Review passed |
 | `[BLOCKED:reason]` | Any crew agent | Cannot proceed, needs resolution |
 | `[BLOCKED:exceeds-squawk-scope]` | Developer | A squawk fix needs design work — revert and escalate (see `/mission-control:squawk`) |
-| `[LAND:leg]` | Developer | Leg implemented and `landed`; flight log updated, nothing committed |
+| `[LAND:leg]` | Developer | Leg implemented and `landed`; flight log updated; committing is left to the Flight Director |
 | `[COMPLETE:squawk]` | Flight Director | Squawk(s) implemented, reviewed, and committed (see `/mission-control:squawk`) |
 | `[COMPLETE:flight]` | Flight Director | Flight landed |
 
@@ -184,4 +194,4 @@ All agents work in the project root on a feature branch created at flight start.
 
 ## Rolling Back
 
-Earlier legs sit uncommitted in the same working tree, so when a leg fails or is aborted, undo only that leg's changes, using the files its Developer listed — never reset or check out the whole tree. Escalate to the human with what happened.
+When a leg fails or is aborted, undo only that leg's changes: revert its commits if it has its own, otherwise work from the files its Developer listed. Other legs may sit uncommitted in the same working tree, so never reset or check out the whole tree. Escalate to the human with what happened.

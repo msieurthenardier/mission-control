@@ -49,16 +49,16 @@ Max 2 rounds, then escalate to human.
 The Developer implements, marks the leg `landed`, updates the flight log, and
 signals [LAND:leg].
 
-### Code Review (once per flight)
-1. After the last autonomous leg lands, Flight Director spawns **Reviewer** to
-   evaluate all uncommitted changes from every leg
+### Code Review
+1. Flight Director decides when to review, and spawns **Reviewer** to evaluate the
+   landed legs. Every change is reviewed before the PR is ready
 2. If **Accessibility Reviewer** is enabled and any leg involves UI changes,
    spawn in parallel with Reviewer
 3. Fixes go to the flight's last Developer, and the same reviewers re-check them,
    until all signal [HANDOFF:confirmed] — max 3 cycles
 
-### Commit (once per flight)
-The Flight Director commits code + artifacts in one commit.
+### Commit
+The Flight Director commits code + artifacts, and decides when.
 
 ## Template Variables
 
@@ -121,8 +121,8 @@ project: {project-slug}
 flight: {flight-number}
 action: review
 
-Review all changes on the flight branch relative to its base — they span every leg
-implemented in this flight. Evaluate against:
+Review all changes on the flight branch relative to its base, including uncommitted
+changes and new files. They span every leg landed so far. Evaluate against:
 1. Acceptance criteria — are all criteria of every landed leg met?
 2. Code quality — style, clarity, maintainability
 3. Correctness — edge cases, error handling, security, post-quantum cryptography
